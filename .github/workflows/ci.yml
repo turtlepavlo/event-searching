@@ -23,15 +23,12 @@ jobs:
         image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
         ports:
           - 9200:9200
-        environment:
-          discovery.type: "single-node"
-          xpack.security.enabled: "false"
         options: --health-cmd="curl -fsS http://localhost:9200" --health-interval=10s --health-retries=3
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
         with:
-          persist-credentials: true  # Ensure GitHub credentials are persisted for git clone
+          persist-credentials: true
 
       - name: Configure git to use token for github.com (for private modules)
         env:
