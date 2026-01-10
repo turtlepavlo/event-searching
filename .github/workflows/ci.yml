@@ -51,11 +51,12 @@ jobs:
 
       - name: Set environment for Elasticsearch
         run: |
-          export discovery_type="single-node"
-          export xpack_security_enabled="false"
-          export cluster_initial_master_nodes="es-node-1"
-          export discovery_seed_hosts="es-node-1"
-          docker run -e discovery_type -e xpack_security_enabled -e cluster_initial_master_nodes -e discovery_seed_hosts ...
+          docker run -d \
+            -e discovery.type="single-node" \
+            -e xpack.security.enabled="false" \
+            -e cluster.initial_master_nodes="es-node-1" \
+            -e discovery.seed_hosts="es-node-1" \
+            docker.elastic.co/elasticsearch/elasticsearch:7.17.10
 
       - name: Cache Go modules
         uses: actions/cache@v3
