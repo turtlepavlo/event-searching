@@ -31,7 +31,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
         with:
-          persist-credentials: true
+          persist-credentials: true  # Ensure GitHub credentials are persisted for git clone
 
       - name: Configure git to use token for github.com (for private modules)
         env:
