@@ -19,16 +19,17 @@ jobs:
         ports:
           - 6379:6379
         options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
-      elasticsearch:
-        image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
-        ports:
-          - 9200:9200
-        options: --health-cmd="curl -fsS http://localhost:9200" --health-interval=10s --health-retries=3
-        env:
-          discovery.type: single-node
-          xpack.security.enabled: 'false'
-          cluster.initial_master_nodes: es-node-1
-          discovery.seed_hosts: es-node-1
+        elasticsearch:
+          image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
+          ports:
+            - 9200:9200
+          options: >-
+            --health-cmd='curl -fsS -o /dev/null "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"'
+            --health-interval=10s
+            --health-retries=6
+          env:
+            discovery.type: single-node
+            xpack.security.enabled: 'false'
 
     steps:
       - name: Checkout code
