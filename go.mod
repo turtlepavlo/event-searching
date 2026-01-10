@@ -3,6 +3,7 @@ module github.com/turtlepavlo/event-searching
 go 1.24.11
 
 require (
+	github.com/alicebob/miniredis/v2 v2.35.0
 	github.com/go-ozzo/ozzo-validation/v4 v4.3.0
 	github.com/go-redis/redismock/v9 v9.2.0
 	github.com/gorilla/mux v1.8.1
@@ -21,7 +22,6 @@ require (
 
 require (
 	github.com/KyleBanks/depth v1.2.1 // indirect
-	github.com/alicebob/miniredis/v2 v2.35.0 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect

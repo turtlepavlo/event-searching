@@ -21,7 +21,7 @@ services:
   searching-server:
     build:
       context: .
-      dockerfile: Dockerfile.server
+      dockerfile: Dockerfile
       ssh:
         - default
     container_name: searching_server
@@ -32,18 +32,16 @@ services:
       searching-redis:
         condition: service_healthy
     env_file:
-      - .env.server
+      - .env 
     environment:
       <<: *searching-common-env
-
       HOST_REDIS: searching_redis
       REDIS_PORT: 6379
-
       HOST_ELASTIC: elasticsearch
       ELASTIC_PORT: 9200
-
       KAFKA_HOST: kafka
       KAFKA_PORT: 29092
+      GITHUB_TOKEN: ${GITHUB_TOKEN} 
     networks:
       - searching_net
       - analytics_net

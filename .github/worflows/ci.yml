@@ -1,0 +1,112 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - main
+      - dev
+
+jobs:
+  setup:
+    runs-on: ubuntu-22.04
+    services:
+      redis:
+        image: redis:7.2-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
+        ports:
+          - 9200:9200
+        environment:
+          discovery.type: "single-node"
+          xpack.security.enabled: "false"
+        options: --health-cmd="curl -fsS http://localhost:9200" --health-interval=10s --health-retries=3
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        
+      - name: Set up Go
+        uses: actions/setup-go@v3
+        with:
+          go-version: '1.24'
+          
+      - name: Cache Go modules
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/go-build
+          key: ${{ runner.os }}-go-mod-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-mod-
+          
+      - name: Install dependencies
+        run: go mod download
+
+  lint:
+    runs-on: ubuntu-22.04
+    needs: setup
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        
+      - name: Set up Go
+        uses: actions/setup-go@v3
+        with:
+          go-version: '1.24'
+          
+      - name: Install GolangCI-Lint
+        run: |
+          curl -sSfL https://github.com/golangci/golangci-lint/releases/download/v1.44.0/golangci-lint-1.44.0-linux-amd64.tar.gz | tar -xzv
+          sudo mv golangci-lint-1.44.0-linux-amd64/golangci-lint /usr/local/bin/
+          
+      - name: Run GolangCI-Lint
+        run: golangci-lint run --timeout 5m
+
+  govulncheck:
+    runs-on: ubuntu-22.04
+    needs: setup
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        
+      - name: Set up Go
+        uses: actions/setup-go@v3
+        with:
+          go-version: '1.24'
+
+      - name: Install GoVulnCheck
+        run: |
+          curl -sSfL https://github.com/google/go-vulncheck/releases/download/v0.1.0/go-vulncheck-0.1.0-linux-amd64.tar.gz | tar -xzv
+          sudo mv go-vulncheck-0.1.0-linux-amd64/go-vulncheck /usr/local/bin/
+
+      - name: Run GoVulnCheck
+        run: go-vulncheck ./...
+
+  tests:
+    runs-on: ubuntu-22.04
+    needs: setup
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        
+      - name: Set up Go
+        uses: actions/setup-go@v3
+        with:
+          go-version: '1.24'
+          
+      - name: Run tests
+        run: go test ./... -v --timeout=30m
+
+  deploy:
+    runs-on: ubuntu-22.04
+    needs: tests
+    if: success()
+    steps:
+      - name: Deploy to production
+        run: |
+          echo "Deploying to production..."

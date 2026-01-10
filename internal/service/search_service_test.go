@@ -16,9 +16,9 @@ import (
 type mockSearchStore struct {
 	mu sync.Mutex
 
-	getPopularFn func(ctx context.Context, limit, offset int64) ([]storage.EventDocument, error)
-	searchFn     func(ctx context.Context, filter storage.SearchFilterDTO) ([]storage.EventDocument, error)
-	promoteFn    func(ctx context.Context, events []storage.EventDocument) error
+	getPopularFn func(ctx context.Context, limit, offset int64) ([]storage.EventModel, error)
+	searchFn     func(ctx context.Context, filter storage.SearchFilterDTO) ([]storage.EventModel, error)
+	promoteFn    func(ctx context.Context, events []storage.EventModel) error
 
 	getPopularCalls int
 	searchCalls     int
@@ -33,7 +33,7 @@ type mockSearchStore struct {
 
 type promoteCall struct {
 	ctx    context.Context
-	events []storage.EventDocument
+	events []storage.EventModel
 }
 
 func newMockStore() *mockSearchStore {
@@ -43,7 +43,7 @@ func newMockStore() *mockSearchStore {
 	}
 }
 
-func (m *mockSearchStore) GetPopular(ctx context.Context, limit, offset int64) ([]storage.EventDocument, error) {
+func (m *mockSearchStore) GetPopular(ctx context.Context, limit, offset int64) ([]storage.EventModel, error) {
 	m.mu.Lock()
 	m.getPopularCalls++
 	m.lastLimit = limit
@@ -57,7 +57,7 @@ func (m *mockSearchStore) GetPopular(ctx context.Context, limit, offset int64) (
 	return fn(ctx, limit, offset)
 }
 
-func (m *mockSearchStore) Search(ctx context.Context, filter storage.SearchFilterDTO) ([]storage.EventDocument, error) {
+func (m *mockSearchStore) Search(ctx context.Context, filter storage.SearchFilterDTO) ([]storage.EventModel, error) {
 	m.mu.Lock()
 	m.searchCalls++
 	fn := m.searchFn
@@ -74,7 +74,7 @@ func (m *mockSearchStore) Search(ctx context.Context, filter storage.SearchFilte
 	return fn(ctx, filter)
 }
 
-func (m *mockSearchStore) PromoteToPopular(ctx context.Context, events []storage.EventDocument) error {
+func (m *mockSearchStore) PromoteToPopular(ctx context.Context, events []storage.EventModel) error {
 	m.mu.Lock()
 	m.promoteCalls++
 	fn := m.promoteFn
@@ -103,9 +103,9 @@ func TestSearchService_SearchEventsFilter_Table(t *testing.T) {
 		wantPromote bool
 	}{
 		{
-			name: "repo.Search returns error -> return error, no promote",
+			name: "eventRepo.Search returns error -> return error, no promote",
 			setup: func(m *mockSearchStore) {
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventDocument, error) {
+				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					return nil, errors.New("elastic down")
 				}
 			},
@@ -115,10 +115,10 @@ func TestSearchService_SearchEventsFilter_Table(t *testing.T) {
 			wantPromote: false,
 		},
 		{
-			name: "repo.Search returns empty -> ok, no promote",
+			name: "eventRepo.Search returns empty -> ok, no promote",
 			setup: func(m *mockSearchStore) {
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventDocument, error) {
-					return []storage.EventDocument{}, nil
+				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+					return []storage.EventModel{}, nil
 				}
 			},
 			filter:      domain.SearchFilter{},
@@ -127,15 +127,15 @@ func TestSearchService_SearchEventsFilter_Table(t *testing.T) {
 			wantPromote: false,
 		},
 		{
-			name: "repo.Search returns docs -> ok, promote called async",
+			name: "eventRepo.Search returns docs -> ok, promote called async",
 			setup: func(m *mockSearchStore) {
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventDocument, error) {
-					return []storage.EventDocument{
+				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+					return []storage.EventModel{
 						{ID: 1},
 						{ID: 2},
 					}, nil
 				}
-				m.promoteFn = func(ctx context.Context, events []storage.EventDocument) error {
+				m.promoteFn = func(ctx context.Context, events []storage.EventModel) error {
 					return nil
 				}
 			},
@@ -154,7 +154,7 @@ func TestSearchService_SearchEventsFilter_Table(t *testing.T) {
 			m := newMockStore()
 			tc.setup(m)
 
-			srv := NewSearchService(m, zap.NewNop())
+			srv := NewSearchService(m, m, zap.NewNop())
 
 			got, err := srv.SearchEventsFilter(context.Background(), tc.filter)
 			if tc.wantErr {
@@ -202,10 +202,10 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			limit:  2,
 			offset: 0,
 			setup: func(m *mockSearchStore) {
-				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventDocument, error) {
-					return []storage.EventDocument{{ID: 10}, {ID: 11}}, nil
+				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventModel, error) {
+					return []storage.EventModel{{ID: 10}, {ID: 11}}, nil
 				}
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventDocument, error) {
+				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					t.Fatalf("Search must not be called on redis hit")
 					return nil, nil
 				}
@@ -220,13 +220,13 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			limit:  2,
 			offset: 0,
 			setup: func(m *mockSearchStore) {
-				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventDocument, error) {
+				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventModel, error) {
 					return nil, errors.New("redis down")
 				}
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventDocument, error) {
-					return []storage.EventDocument{{ID: 1}, {ID: 2}}, nil
+				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+					return []storage.EventModel{{ID: 1}, {ID: 2}}, nil
 				}
-				m.promoteFn = func(ctx context.Context, events []storage.EventDocument) error { return nil }
+				m.promoteFn = func(ctx context.Context, events []storage.EventModel) error { return nil }
 			},
 			wantErr:         false,
 			wantLen:         2,
@@ -238,10 +238,10 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			limit:  5,
 			offset: 10,
 			setup: func(m *mockSearchStore) {
-				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventDocument, error) {
-					return []storage.EventDocument{}, nil
+				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventModel, error) {
+					return []storage.EventModel{}, nil
 				}
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventDocument, error) {
+				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					return nil, errors.New("elastic down")
 				}
 			},
@@ -260,7 +260,7 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			m := newMockStore()
 			tc.setup(m)
 
-			srv := NewSearchService(m, zap.NewNop())
+			srv := NewSearchService(m, m, zap.NewNop())
 
 			got, err := srv.GetPopularEvents(context.Background(), tc.limit, tc.offset)
 			if tc.wantErr {
@@ -275,6 +275,16 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			require.Equal(t, tc.offset, m.lastOffset)
 			require.Equal(t, tc.wantSearchCalls, m.searchCalls)
 			m.mu.Unlock()
+
+			if tc.wantSearchCalls > 0 {
+				select {
+				case f := <-m.searchCh:
+					require.Equal(t, tc.limit, f.Limit)
+					require.Equal(t, tc.offset, f.Offset)
+				case <-time.After(200 * time.Millisecond):
+					t.Fatalf("expected Search to be called with filter, but did not capture it")
+				}
+			}
 
 			if tc.wantPromote {
 				select {

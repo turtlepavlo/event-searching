@@ -46,7 +46,12 @@ func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.H
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusInternalServerError)
 
-					w.Write([]byte(fmt.Sprintf(`{"error":"%s"}`, config.RecoverMessage)))
+					w.Header().Set("Content-Type", "application/json")
+
+					if _, err := fmt.Fprintf(w, `{"error":"%s"}`, config.RecoverMessage); err != nil {
+						return
+					}
+
 				}
 			}()
 			next.ServeHTTP(w, r)

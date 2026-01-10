@@ -30,7 +30,7 @@ import (
 // @Failure      400           {string}  string  "Bad Request"
 // @Failure      500           {string}  string  "Internal Server Error"
 // @Router       /events/search [get]
-func (hand *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) {
+func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) {
 	const op = "Handler.GetEventsFilter"
 	var tracer = otel.Tracer("github.com/turtlepavlo/event-searching/internal/transport/http/handler")
 
@@ -50,49 +50,46 @@ func (hand *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Reques
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "decode params failed")
 
-		hand.log.Error("failed to decode search params",
+		h.log.Error("failed to decode search params",
 			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
 		)
 		write.WriteHeader(http.StatusBadRequest)
 		return
 	}
 
-	setIf := func(cond bool, kv attribute.KeyValue) {
-		if cond {
-			span.SetAttributes(kv)
-		}
+	attrs := make([]attribute.KeyValue, 0, 7)
+	if len(attrs) > 0 {
+		span.SetAttributes(attrs...)
 	}
-	setIf(request.Query != "", attribute.String("query.text", request.Query))
-	setIf(request.PerformerID != 0, attribute.Int64("query.performer_id", request.PerformerID))
 
-	domainFilter := hand.conv.ToDomainFilter(request)
+	domainFilter := h.reqConv.ToDomainFilter(request)
 
-	events, err := hand.srv.SearchEventsFilter(ctx, domainFilter)
+	events, err := h.srv.SearchEventsFilter(ctx, domainFilter)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "search service execution failed")
 
-		hand.log.Error("failed to search events",
+		h.log.Error("failed to search events",
 			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
 		)
 		write.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 
-	response := hand.conv.ToEventsFilterResponse(events, int64(len(events)))
+	response := h.respConv.ToEventsFilterResponse(events, int64(len(events)))
 
 	write.Header().Set("Content-Type", "application/json")
 	write.WriteHeader(http.StatusOK)
 
 	if err := json.NewEncoder(write).Encode(response); err != nil {
 		span.RecordError(err)
-		hand.log.Error("failed to encode search response",
+		h.log.Error("failed to encode search response",
 			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
 		)
 		return
 	}
 
-	hand.log.Debug("search request processed",
+	h.log.Debug("search request processed",
 		append([]zap.Field{zap.Int("count", len(events))}, telemetry.TraceFields(ctx)...)...,
 	)
 }

@@ -17,9 +17,9 @@ func (srv *SearchService) SearchEventsFilter(ctx context.Context, filter domain.
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 
-	storageFilter := srv.conv.toStorageFilter(filter)
+	storageFilter := srv.toStore.toStorageFilter(filter)
 
-	docs, err := srv.repo.Search(ctx, storageFilter)
+	docs, err := srv.eventRepo.Search(ctx, storageFilter)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "failed to search events")
@@ -30,9 +30,9 @@ func (srv *SearchService) SearchEventsFilter(ctx context.Context, filter domain.
 	}
 
 	if len(docs) > 0 {
-		go func(foundDocs []storage.EventDocument) {
-			bgCtx := context.Background()
-			if err := srv.repo.PromoteToPopular(bgCtx, foundDocs); err != nil {
+		go func(foundDocs []storage.EventModel) {
+			ctx := context.Background()
+			if err := srv.favouriteRepo.PromoteToPopular(ctx, foundDocs); err != nil {
 				srv.log.Warn("failed to promote search results to popular",
 					zap.Error(err),
 					zap.Int("count", len(foundDocs)),
@@ -40,11 +40,6 @@ func (srv *SearchService) SearchEventsFilter(ctx context.Context, filter domain.
 			}
 		}(docs)
 	}
+	return srv.toDomain.toDomainEvents(docs), nil
 
-	events := make([]domain.Event, len(docs))
-	for i, doc := range docs {
-		events[i] = srv.conv.toDomainEvent(doc)
-	}
-
-	return events, nil
 }

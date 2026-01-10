@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -16,7 +17,7 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestRepository_GetPopular_Table(t *testing.T) {
+func TestFavouriteRepo_GetPopular_Table(t *testing.T) {
 	t.Parallel()
 
 	type want struct {
@@ -111,12 +112,7 @@ func TestRepository_GetPopular_Table(t *testing.T) {
 				tc.mockRedis(mock)
 			}
 
-			repo := &Repository{
-				redis:    rdb,
-				elastic:  &elastic.Client{},
-				log:      zap.NewNop(),
-				cacheTTL: 24 * time.Hour,
-			}
+			repo := NewFavouriteRepo(rdb, zap.NewNop(), 24*time.Hour)
 
 			got, err := repo.GetPopular(context.Background(), tc.limit, tc.offset)
 			if tc.wantErr {
@@ -141,7 +137,7 @@ func TestRepository_GetPopular_Table(t *testing.T) {
 	}
 }
 
-func TestRepository_Search_Table_HTTPServer(t *testing.T) {
+func TestEventRepo_Search_Table_HTTPServer(t *testing.T) {
 	t.Parallel()
 
 	type tc struct {
@@ -219,9 +215,9 @@ func TestRepository_Search_Table_HTTPServer(t *testing.T) {
 			var captured string
 
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.Method == http.MethodPost {
-					body, _ := io.ReadAll(r.Body)
-					_ = r.Body.Close()
+				body, _ := io.ReadAll(r.Body)
+				_ = r.Body.Close()
+				if len(body) > 0 {
 					captured = string(body)
 				}
 
@@ -238,12 +234,7 @@ func TestRepository_Search_Table_HTTPServer(t *testing.T) {
 			)
 			require.NoError(t, err)
 
-			repo := &Repository{
-				redis:    nil,
-				elastic:  es,
-				log:      zap.NewNop(),
-				cacheTTL: 24 * time.Hour,
-			}
+			repo := NewEventRepo(es, zap.NewNop())
 
 			got, err := repo.Search(context.Background(), tt.filter)
 			require.NoError(t, err)
@@ -259,7 +250,7 @@ func TestRepository_Search_Table_HTTPServer(t *testing.T) {
 func esSearchResponse(sources ...string) string {
 	var b strings.Builder
 	b.WriteString(`{"took":1,"timed_out":false,"hits":{"total":{"value":`)
-	b.WriteString("1")
+	b.WriteString(strconv.Itoa(len(sources)))
 	b.WriteString(`,"relation":"eq"},"max_score":1.0,"hits":[`)
 
 	for i, src := range sources {
@@ -267,7 +258,7 @@ func esSearchResponse(sources ...string) string {
 			b.WriteString(",")
 		}
 		b.WriteString(`{"_index":"event_service.public.events","_type":"_doc","_id":"`)
-		b.WriteString(string(rune('0' + i + 1)))
+		b.WriteString(strconv.Itoa(i + 1))
 		b.WriteString(`","_score":1.0,"_source":`)
 		b.WriteString(src)
 		b.WriteString("}")

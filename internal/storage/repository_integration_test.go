@@ -6,26 +6,24 @@ import (
 	"time"
 
 	miniredis "github.com/alicebob/miniredis/v2"
-	"github.com/olivere/elastic/v7"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
 
-func TestRepository_PromoteToPopular_Integration_Redis(t *testing.T) {
+func TestFavouriteRepo_PromoteToPopular_Integration_Redis(t *testing.T) {
 	t.Parallel()
 
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 
-	repo := &Repository{
-		redis:    rdb,
-		elastic:  &elastic.Client{},
-		log:      zap.NewNop(),
-		cacheTTL: 2 * time.Minute,
-	}
+	repo := NewFavouriteRepo(
+		rdb,
+		zap.NewNop(),
+		2*time.Minute,
+	)
 
-	events := []EventDocument{
+	events := []EventModel{
 		{ID: 101},
 		{ID: 102},
 	}
@@ -43,26 +41,30 @@ func TestRepository_PromoteToPopular_Integration_Redis(t *testing.T) {
 	require.True(t, ttl101 > 0)
 }
 
-func TestRepository_GetPopular_Integration_Redis(t *testing.T) {
+func TestFavouriteRepo_GetPopular_Integration_Redis(t *testing.T) {
 	t.Parallel()
 
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 
-	mr.ZAdd(prefixPopular, 10, "1")
-	mr.ZAdd(prefixPopular, 50, "2")
-	mr.ZAdd(prefixPopular, 20, "3")
+	_, err := mr.ZAdd(prefixPopular, 10, "1")
+	require.NoError(t, err)
 
-	mr.Set(prefixData+"2", `{"id":2}`)
-	mr.Set(prefixData+"3", `{"id":3}`)
-	mr.Set(prefixData+"1", `{"id":1}`)
+	_, err = mr.ZAdd(prefixPopular, 50, "2")
+	require.NoError(t, err)
 
-	repo := &Repository{
-		redis:    rdb,
-		elastic:  &elastic.Client{},
-		log:      zap.NewNop(),
-		cacheTTL: 24 * time.Hour,
-	}
+	_, err = mr.ZAdd(prefixPopular, 20, "3")
+	require.NoError(t, err)
+
+	require.NoError(t, mr.Set(prefixData+"2", `{"id":2}`))
+	require.NoError(t, mr.Set(prefixData+"3", `{"id":3}`))
+	require.NoError(t, mr.Set(prefixData+"1", `{"id":1}`))
+
+	repo := NewFavouriteRepo(
+		rdb,
+		zap.NewNop(),
+		24*time.Hour,
+	)
 
 	got, err := repo.GetPopular(context.Background(), 2, 0)
 	require.NoError(t, err)

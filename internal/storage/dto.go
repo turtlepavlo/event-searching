@@ -2,7 +2,7 @@ package storage
 
 import "time"
 
-type EventDocument struct {
+type EventModel struct {
 	ID            int64     `json:"id"`
 	PerformerID   int64     `json:"performer_id"`
 	VenueID       int64     `json:"venue_id"`
@@ -14,7 +14,7 @@ type EventDocument struct {
 	InfoBody      string    `json:"info_body,omitempty"`
 }
 
-type PartialDocument struct {
+type PartialModel struct {
 	ID            int64     `json:"id"`
 	PerformerID   int64     `json:"performer_id,omitempty"`
 	VenueID       int64     `json:"venue_id,omitempty"`

@@ -14,19 +14,29 @@ import (
 	"go.uber.org/zap"
 )
 
-type Repository struct {
+type FavouriteRepo struct {
 	redis    *redis.Client
-	elastic  *elastic.Client
 	log      *zap.Logger
 	cacheTTL time.Duration
 }
 
-func NewRepository(redis *redis.Client, elastic *elastic.Client, log *zap.Logger) *Repository {
-	return &Repository{
+func NewFavouriteRepo(redis *redis.Client, log *zap.Logger, cacheTTL time.Duration) *FavouriteRepo {
+	return &FavouriteRepo{
 		redis:    redis,
-		elastic:  elastic,
 		log:      log,
-		cacheTTL: 24 * time.Hour,
+		cacheTTL: cacheTTL,
+	}
+}
+
+type EventRepo struct {
+	elastic *elastic.Client
+	log     *zap.Logger
+}
+
+func NewEventRepo(elastic *elastic.Client, log *zap.Logger) *EventRepo {
+	return &EventRepo{
+		elastic: elastic,
+		log:     log,
 	}
 }
 
@@ -35,7 +45,7 @@ const (
 	prefixData    = "event:data:"
 )
 
-func (repo *Repository) GetPopular(ctx context.Context, limit, offset int64) ([]EventDocument, error) {
+func (repo *FavouriteRepo) GetPopular(ctx context.Context, limit, offset int64) ([]EventModel, error) {
 	const op = "repository.Query.GetPopular"
 	tracer := otel.Tracer("repository")
 	ctx, span := tracer.Start(ctx, op)
@@ -52,7 +62,7 @@ func (repo *Repository) GetPopular(ctx context.Context, limit, offset int64) ([]
 	}
 
 	if len(ids) == 0 {
-		return []EventDocument{}, nil
+		return []EventModel{}, nil
 	}
 
 	keys := make([]string, len(ids))
@@ -70,7 +80,7 @@ func (repo *Repository) GetPopular(ctx context.Context, limit, offset int64) ([]
 		return nil, err
 	}
 
-	events := make([]EventDocument, 0, len(jsonPayloads))
+	events := make([]EventModel, 0, len(jsonPayloads))
 	for i, payload := range jsonPayloads {
 		if payload == nil {
 			continue
@@ -81,7 +91,7 @@ func (repo *Repository) GetPopular(ctx context.Context, limit, offset int64) ([]
 			continue
 		}
 
-		var doc EventDocument
+		var doc EventModel
 		if err := json.Unmarshal([]byte(strPayload), &doc); err != nil {
 			repo.log.Warn("failed to unmarshal cached event",
 				zap.String("key", keys[i]),
@@ -96,7 +106,7 @@ func (repo *Repository) GetPopular(ctx context.Context, limit, offset int64) ([]
 	return events, nil
 }
 
-func (repo *Repository) Search(ctx context.Context, filter SearchFilterDTO) ([]EventDocument, error) {
+func (repo *EventRepo) Search(ctx context.Context, filter SearchFilterDTO) ([]EventModel, error) {
 	const op = "repository.Query.Search"
 	tracer := otel.Tracer("repository")
 	ctx, span := tracer.Start(ctx, op)
@@ -137,7 +147,7 @@ func (repo *Repository) Search(ctx context.Context, filter SearchFilterDTO) ([]E
 
 	if err != nil {
 		if elastic.IsNotFound(err) {
-			return []EventDocument{}, nil
+			return []EventModel{}, nil
 		}
 
 		span.RecordError(err)
@@ -148,9 +158,9 @@ func (repo *Repository) Search(ctx context.Context, filter SearchFilterDTO) ([]E
 		return nil, err
 	}
 
-	events := make([]EventDocument, 0, len(searchResult.Hits.Hits))
+	events := make([]EventModel, 0, len(searchResult.Hits.Hits))
 	for _, hit := range searchResult.Hits.Hits {
-		var doc EventDocument
+		var doc EventModel
 		if err := json.Unmarshal(hit.Source, &doc); err != nil {
 			repo.log.Error("failed to unmarshal elastic doc", zap.String("id", hit.Id))
 			continue
@@ -161,7 +171,7 @@ func (repo *Repository) Search(ctx context.Context, filter SearchFilterDTO) ([]E
 	return events, nil
 }
 
-func (repo *Repository) PromoteToPopular(ctx context.Context, events []EventDocument) error {
+func (repo *FavouriteRepo) PromoteToPopular(ctx context.Context, events []EventModel) error {
 	const op = "repository.Query.PromoteToPopular"
 	tracer := otel.Tracer("repository")
 	ctx, span := tracer.Start(ctx, op)
@@ -173,7 +183,8 @@ func (repo *Repository) PromoteToPopular(ctx context.Context, events []EventDocu
 
 	pipe := repo.redis.Pipeline()
 
-	for _, event := range events {
+	for i := range events {
+		event := events[i]
 		pipe.ZIncrBy(ctx, prefixPopular, 1, fmt.Sprintf("%d", event.ID))
 
 		payload, err := json.Marshal(event)

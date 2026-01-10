@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,13 +26,22 @@ func TestSearchService_GetPopularEvents_Warmup_Integration(t *testing.T) {
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
-			_, _ = io.ReadAll(r.Body)
-			_ = r.Body.Close()
+			if _, err := io.ReadAll(r.Body); err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			if err := r.Body.Close(); err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(200)
-		_, _ = w.Write([]byte(esSearchResponse(`{"id":101}`, `{"id":102}`)))
+		w.WriteHeader(http.StatusOK)
+
+		if _, err := w.Write([]byte(esSearchResponse(`{"id":101}`, `{"id":102}`))); err != nil {
+			return
+		}
 	}))
 	defer srv.Close()
 
@@ -41,8 +52,14 @@ func TestSearchService_GetPopularEvents_Warmup_Integration(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	repo := storage.NewRepository(rdb, es, zap.NewNop())
-	svc := NewSearchService(repo, zap.NewNop())
+	favouriteRepo := storage.NewFavouriteRepo(rdb, zap.NewNop(), 2*time.Minute)
+	eventRepo := storage.NewEventRepo(es, zap.NewNop())
+
+	svc := NewSearchService(
+		favouriteRepo,
+		eventRepo,
+		zap.NewNop(),
+	)
 
 	events, err := svc.GetPopularEvents(context.Background(), 2, 0)
 	require.NoError(t, err)
@@ -50,7 +67,7 @@ func TestSearchService_GetPopularEvents_Warmup_Integration(t *testing.T) {
 
 	deadline := time.Now().Add(1 * time.Second)
 	for {
-		got, gErr := repo.GetPopular(context.Background(), 2, 0)
+		got, gErr := favouriteRepo.GetPopular(context.Background(), 2, 0)
 		if gErr == nil && len(got) == 2 {
 			break
 		}
@@ -62,13 +79,22 @@ func TestSearchService_GetPopularEvents_Warmup_Integration(t *testing.T) {
 }
 
 func esSearchResponse(sources ...string) string {
-	body := `{"took":1,"timed_out":false,"hits":{"total":{"value":2,"relation":"eq"},"max_score":1.0,"hits":[`
+	var b strings.Builder
+	b.WriteString(`{"took":1,"timed_out":false,"hits":{"total":{"value":`)
+	b.WriteString(strconv.Itoa(len(sources)))
+	b.WriteString(`,"relation":"eq"},"max_score":1.0,"hits":[`)
+
 	for i, src := range sources {
 		if i > 0 {
-			body += ","
+			b.WriteString(",")
 		}
-		body += `{"_index":"event_service.public.events","_type":"_doc","_id":"` + string(rune('0'+i+1)) + `","_score":1.0,"_source":` + src + `}`
+		b.WriteString(`{"_index":"event_service.public.events","_type":"_doc","_id":"`)
+		b.WriteString(strconv.Itoa(i + 1))
+		b.WriteString(`","_score":1.0,"_source":`)
+		b.WriteString(src)
+		b.WriteString("}")
 	}
-	body += `]}}`
-	return body
+
+	b.WriteString(`]}}`)
+	return b.String()
 }

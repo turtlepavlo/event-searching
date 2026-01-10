@@ -7,22 +7,29 @@ import (
 	"go.uber.org/zap"
 )
 
-type SearchStore interface {
-	GetPopular(ctx context.Context, limit, offset int64) ([]storage.EventDocument, error)
-	Search(ctx context.Context, filter storage.SearchFilterDTO) ([]storage.EventDocument, error)
-	PromoteToPopular(ctx context.Context, events []storage.EventDocument) error
+type FavouriteStore interface {
+	GetPopular(ctx context.Context, limit, offset int64) ([]storage.EventModel, error)
+	PromoteToPopular(ctx context.Context, events []storage.EventModel) error
+}
+
+type EventStore interface {
+	Search(ctx context.Context, filter storage.SearchFilterDTO) ([]storage.EventModel, error)
 }
 
 type SearchService struct {
-	repo SearchStore
-	log  *zap.Logger
-	conv converter
+	favouriteRepo FavouriteStore
+	eventRepo     EventStore
+	log           *zap.Logger
+	toDomain      storageToDomainConverter
+	toStore       domainToStorageConverter
 }
 
-func NewSearchService(repo SearchStore, log *zap.Logger) *SearchService {
+func NewSearchService(favouriteRepo FavouriteStore, eventRepo EventStore, log *zap.Logger) *SearchService {
 	return &SearchService{
-		repo: repo,
-		log:  log,
-		conv: converter{},
+		favouriteRepo: favouriteRepo,
+		eventRepo:     eventRepo,
+		log:           log,
+		toDomain:      storageToDomainConverter{},
+		toStore:       domainToStorageConverter{},
 	}
 }

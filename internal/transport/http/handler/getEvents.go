@@ -25,7 +25,7 @@ import (
 // @Failure      400     {string}  string  "Bad Request"
 // @Failure      500     {string}  string  "Internal Server Error"
 // @Router       /events [get]
-func (hand *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
+func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 	const op = "Handler.GetEvents"
 	var tracer = otel.Tracer("github.com/turtlepavlo/event-searching/internal/transport/http/handler")
 
@@ -45,7 +45,7 @@ func (hand *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "decode params failed")
 
-		hand.log.Error("failed to decode query params",
+		h.log.Error("failed to decode query params",
 			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
 		)
 		write.WriteHeader(http.StatusBadRequest)
@@ -57,32 +57,32 @@ func (hand *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 		attribute.Int64("query.offset", request.Offset),
 	)
 
-	events, err := hand.srv.GetPopularEvents(ctx, request.Limit, request.Offset)
+	events, err := h.srv.GetPopularEvents(ctx, request.Limit, request.Offset)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "service execution failed")
 
-		hand.log.Error("failed to get popular events",
+		h.log.Error("failed to get popular events",
 			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
 		)
 		write.WriteHeader(http.StatusInternalServerError)
 		return
 	}
 
-	response := hand.conv.ToEventsResponse(events, int64(len(events)))
+	response := h.respConv.ToEventsResponse(events, int64(len(events)))
 
 	write.Header().Set("Content-Type", "application/json")
 	write.WriteHeader(http.StatusOK)
 
 	if err := json.NewEncoder(write).Encode(response); err != nil {
 		span.RecordError(err)
-		hand.log.Error("failed to encode response",
+		h.log.Error("failed to encode response",
 			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
 		)
 		return
 	}
 
-	hand.log.Debug("popular events request processed",
+	h.log.Debug("popular events request processed",
 		append([]zap.Field{zap.Int("count", len(events))}, telemetry.TraceFields(ctx)...)...,
 	)
 }

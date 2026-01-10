@@ -13,15 +13,17 @@ type QueryService interface {
 }
 
 type Handler struct {
-	srv  QueryService
-	log  *zap.Logger
-	conv *Converter
+	srv      QueryService
+	log      *zap.Logger
+	reqConv  *RequestConverter
+	respConv *ResponseConverter
 }
 
-func New(log *zap.Logger, srv QueryService, conv *Converter) *Handler {
+func New(log *zap.Logger, srv QueryService, reqConv *RequestConverter, respConv *ResponseConverter) *Handler {
 	return &Handler{
-		srv:  srv,
-		log:  log,
-		conv: conv,
+		srv:      srv,
+		log:      log,
+		reqConv:  reqConv,
+		respConv: respConv,
 	}
 }
