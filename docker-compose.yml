@@ -48,6 +48,25 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
+    container_name: searching_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - cluster.initial_master_nodes=elasticsearch
+      - discovery.seed_hosts=elasticsearch
+    ports:
+      - "9200:9200"
+    networks:
+      - searching_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 networks:
   searching_net:
     driver: bridge
