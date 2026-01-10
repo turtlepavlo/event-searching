@@ -46,6 +46,9 @@ jobs:
           
       - name: Install dependencies
         run: go mod download
+        
+      - name: Clear Go module cache
+        run: go clean -modcache
 
   lint:
     runs-on: ubuntu-22.04
