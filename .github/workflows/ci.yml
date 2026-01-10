@@ -40,13 +40,14 @@ jobs:
 
       - name: Configure git to use token for github.com (for private modules)
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          # Rewrite https://github.com/ URLs to include the GitHub token automatically
-          git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+          # Rewrite https://github.com/ URLs to include the PAT automatically
+          git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
 
       - name: Mark private modules for Go
         run: |
+          # Prevent Go from trying to use the public proxy/sumdb for private modules
           go env -w GOPRIVATE=github.com/turtlepavlo/*
           go env -w GONOSUMDB=github.com/turtlepavlo/*
 
