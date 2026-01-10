@@ -56,10 +56,6 @@ services:
     restart: unless-stopped
     environment:
       - discovery.type=single-node
-      - cluster.name=docker-cluster
-      - node.name=elasticsearch
-      - cluster.initial_master_nodes=elasticsearch
-      - discovery.seed_hosts=elasticsearch
       - xpack.security.enabled=false
     ports:
       - "9200:9200"
@@ -70,6 +66,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
 
 networks:
   searching_net:
