@@ -1,3 +1,5 @@
+version: "3.9"
+
 x-searching-common-env: &searching-common-env
   OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
   OTEL_EXPORTER_OTLP_PROTOCOL: grpc
@@ -22,8 +24,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      ssh:
-        - default
     container_name: searching_server
     restart: unless-stopped
     ports:
@@ -32,7 +32,7 @@ services:
       searching-redis:
         condition: service_healthy
     env_file:
-      - .env 
+      - .env
     environment:
       <<: *searching-common-env
       HOST_REDIS: searching_redis
@@ -41,7 +41,6 @@ services:
       ELASTIC_PORT: 9200
       KAFKA_HOST: kafka
       KAFKA_PORT: 29092
-      GITHUB_TOKEN: ${GITHUB_TOKEN} 
     networks:
       - searching_net
       - analytics_net
@@ -52,14 +51,12 @@ services:
 networks:
   searching_net:
     driver: bridge
-
   analytics_net:
     external: true
     name: analytics_analytics_net
-
   monitoring_net:
     external: true
     name: metrics_default
 
 volumes:
-  redis_data:
+  redis_data: {}
