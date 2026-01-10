@@ -11,7 +11,8 @@ on:
       - dev
 
 jobs:
-  setup:
+  build-and-test:
+    name: Build, Lint and Test
     runs-on: ubuntu-22.04
     services:
       redis:
@@ -35,37 +36,40 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
-        with:
-          persist-credentials: true
 
       - name: Configure git to use token for github.com (for private modules)
         env:
           TOKEN: ${{ secrets.GH_PAT }}
         run: |
-          # Rewrite https://github.com/ URLs to include the PAT automatically
           git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
 
       - name: Mark private modules for Go
         run: |
-          # Prevent Go from trying to use the public proxy/sumdb for private modules
           go env -w GOPRIVATE=github.com/turtlepavlo/*
           go env -w GONOSUMDB=github.com/turtlepavlo/*
 
       - name: Set up Go
-        uses: actions/setup-go@v3
+        uses: actions/setup-go@v4
         with:
           go-version: '1.24'
-
-      - name: Cache Go modules
-        uses: actions/cache@v3
-        with:
-          path: ~/.cache/go-build
-          key: ${{ runner.os }}-go-mod-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-mod-
+          cache: true
 
       - name: Install dependencies
         run: go mod download
 
-      - name: Clear Go module cache
-        run: go clean -modcache
+      - name: Build
+        run: go build -v ./...
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v3
+        with:
+          version: latest
+          args: --timeout=5m
+
+      - name: Install and run govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+
+      - name: Run Tests
+        run: go test -v -race -cover ./...
