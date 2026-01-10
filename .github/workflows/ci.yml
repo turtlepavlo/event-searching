@@ -25,7 +25,7 @@ jobs:
         ports:
           - 9200:9200
         options: >-
-          --health-cmd='curl -fsS -o /dev/null "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"'
+          --health-cmd="curl -f -s -S -o /dev/null 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s'"
           --health-interval=10s
           --health-retries=6
         env:
