@@ -31,6 +31,8 @@ services:
     depends_on:
       searching-redis:
         condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
     env_file:
       - .env
     environment:
