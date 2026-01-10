@@ -19,17 +19,18 @@ jobs:
         ports:
           - 6379:6379
         options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
-        elasticsearch:
-          image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
-          ports:
-            - 9200:9200
-          options: >-
-            --health-cmd='curl -fsS -o /dev/null "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"'
-            --health-interval=10s
-            --health-retries=6
-          env:
-            discovery.type: single-node
-            xpack.security.enabled: 'false'
+      
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd='curl -fsS -o /dev/null "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"'
+          --health-interval=10s
+          --health-retries=6
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: 'false'
 
     steps:
       - name: Checkout code
@@ -46,7 +47,6 @@ jobs:
 
       - name: Mark private modules for Go
         run: |
-          # Prevent Go from trying to use the public proxy/sumdb for private modules
           go env -w GOPRIVATE=github.com/turtlepavlo/*
           go env -w GONOSUMDB=github.com/turtlepavlo/*
 
