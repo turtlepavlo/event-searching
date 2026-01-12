@@ -37,6 +37,8 @@ func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 	)
 	defer span.End()
 
+	log := telemetry.WithTrace(ctx, h.log)
+
 	var request GetEventsRequest
 	var decoder = schema.NewDecoder()
 	decoder.IgnoreUnknownKeys(true)
@@ -45,9 +47,7 @@ func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "decode params failed")
 
-		h.log.Error("failed to decode query params",
-			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
-		)
+		log.Error("failed to decode query params", zap.Error(err))
 		write.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -62,9 +62,7 @@ func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "service execution failed")
 
-		h.log.Error("failed to get popular events",
-			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
-		)
+		log.Error("failed to get popular events", zap.Error(err))
 		write.WriteHeader(http.StatusInternalServerError)
 		return
 	}
@@ -76,13 +74,9 @@ func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 
 	if err := json.NewEncoder(write).Encode(response); err != nil {
 		span.RecordError(err)
-		h.log.Error("failed to encode response",
-			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
-		)
+		log.Error("failed to encode response", zap.Error(err))
 		return
 	}
 
-	h.log.Debug("popular events request processed",
-		append([]zap.Field{zap.Int("count", len(events))}, telemetry.TraceFields(ctx)...)...,
-	)
+	log.Debug("popular events request processed", zap.Int("count", len(events)))
 }

@@ -28,6 +28,8 @@ func New(ctx context.Context, cfg Config, log *zap.Logger) (*elastic.Client, err
 	)
 	defer span.End()
 
+	log = telemetry.WithTrace(ctx, log)
+
 	httpClient := &http.Client{
 		Timeout: cfg.DialTimeout,
 	}
@@ -45,11 +47,10 @@ func New(ctx context.Context, cfg Config, log *zap.Logger) (*elastic.Client, err
 		span.SetStatus(codes.Error, "failed to create elastic client")
 
 		log.Error("failed to connect to elasticsearch",
-			append([]zap.Field{
-				zap.String("op", op),
-				zap.Error(err),
-				zap.String("url", url),
-			}, telemetry.TraceFields(ctx)...)...)
+			zap.String("op", op),
+			zap.Error(err),
+			zap.String("url", url),
+		)
 
 		return nil, err
 	}
@@ -60,18 +61,16 @@ func New(ctx context.Context, cfg Config, log *zap.Logger) (*elastic.Client, err
 		span.SetStatus(codes.Error, "elastic ping failed")
 
 		log.Error("elasticsearch ping failed",
-			append([]zap.Field{
-				zap.String("op", op),
-				zap.Error(err),
-			}, telemetry.TraceFields(ctx)...)...)
+			zap.String("op", op),
+			zap.Error(err),
+		)
 
 		return nil, err
 	}
 
 	log.Info("successfully connected to elasticsearch",
-		append([]zap.Field{
-			zap.String("url", url),
-		}, telemetry.TraceFields(ctx)...)...)
+		zap.String("url", url),
+	)
 
 	return client, nil
 }

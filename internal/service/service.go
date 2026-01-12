@@ -20,8 +20,8 @@ type SearchService struct {
 	favouriteRepo FavouriteStore
 	eventRepo     EventStore
 	log           *zap.Logger
-	toDomain      storageToDomainConverter
-	toStore       domainToStorageConverter
+	toDomain      converteToDomain
+	toStore       converterToStorage
 }
 
 func NewSearchService(favouriteRepo FavouriteStore, eventRepo EventStore, log *zap.Logger) *SearchService {
@@ -29,7 +29,7 @@ func NewSearchService(favouriteRepo FavouriteStore, eventRepo EventStore, log *z
 		favouriteRepo: favouriteRepo,
 		eventRepo:     eventRepo,
 		log:           log,
-		toDomain:      storageToDomainConverter{},
-		toStore:       domainToStorageConverter{},
+		toDomain:      converteToDomain{},
+		toStore:       converterToStorage{},
 	}
 }

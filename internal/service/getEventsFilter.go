@@ -17,29 +17,31 @@ func (srv *SearchService) SearchEventsFilter(ctx context.Context, filter domain.
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 
+	log := telemetry.WithTrace(ctx, srv.log)
+
 	storageFilter := srv.toStore.toStorageFilter(filter)
 
 	docs, err := srv.eventRepo.Search(ctx, storageFilter)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "failed to search events")
-		srv.log.Error("failed to search events",
-			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
-		)
+
+		log.Error("failed to search events", zap.Error(err))
 		return nil, err
 	}
 
 	if len(docs) > 0 {
-		go func(foundDocs []storage.EventModel) {
-			ctx := context.Background()
+		go func(ctx context.Context, foundDocs []storage.EventModel) {
+			log := telemetry.WithTrace(ctx, srv.log)
+
 			if err := srv.favouriteRepo.PromoteToPopular(ctx, foundDocs); err != nil {
-				srv.log.Warn("failed to promote search results to popular",
+				log.Warn("failed to promote search results to popular",
 					zap.Error(err),
 					zap.Int("count", len(foundDocs)),
 				)
 			}
-		}(docs)
+		}(ctx, docs)
 	}
-	return srv.toDomain.toDomainEvents(docs), nil
 
+	return srv.toDomain.toDomainEvents(docs), nil
 }

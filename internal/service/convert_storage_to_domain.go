@@ -5,9 +5,9 @@ import (
 	"github.com/turtlepavlo/event-searching/internal/storage"
 )
 
-type storageToDomainConverter struct{}
+type converteToDomain struct{}
 
-func (storageToDomainConverter) toDomainEvent(doc storage.EventModel) domain.Event {
+func (c converteToDomain) toDomainEvent(doc storage.EventModel) domain.Event {
 	return domain.Event{
 		ID:            doc.ID,
 		PerformerID:   doc.PerformerID,
@@ -21,7 +21,7 @@ func (storageToDomainConverter) toDomainEvent(doc storage.EventModel) domain.Eve
 	}
 }
 
-func (c storageToDomainConverter) toDomainEvents(docs []storage.EventModel) []domain.Event {
+func (c converteToDomain) toDomainEvents(docs []storage.EventModel) []domain.Event {
 	events := make([]domain.Event, len(docs))
 	for i := range docs {
 		events[i] = c.toDomainEvent(docs[i])

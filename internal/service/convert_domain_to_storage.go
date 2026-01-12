@@ -5,9 +5,9 @@ import (
 	"github.com/turtlepavlo/event-searching/internal/storage"
 )
 
-type domainToStorageConverter struct{}
+type converterToStorage struct{}
 
-func (domainToStorageConverter) toStorageFilter(f domain.SearchFilter) storage.SearchFilterDTO {
+func (converterToStorage) toStorageFilter(f domain.SearchFilter) storage.SearchFilterDTO {
 	return storage.SearchFilterDTO{
 		Query:       f.Query,
 		PerformerID: f.PerformerID,

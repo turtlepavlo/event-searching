@@ -26,6 +26,8 @@ func New(ctx context.Context, cfg Config, log *zap.Logger) (*redis.Client, error
 	)
 	defer span.End()
 
+	log = telemetry.WithTrace(ctx, log)
+
 	client := redis.NewClient(&redis.Options{
 		Addr:         fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
 		Password:     cfg.Password,
@@ -41,23 +43,19 @@ func New(ctx context.Context, cfg Config, log *zap.Logger) (*redis.Client, error
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "failed to ping redis")
 
-		fields := append([]zap.Field{
+		log.Error("failed to connect to redis",
 			zap.String("op", op),
 			zap.Error(err),
 			zap.String("host", cfg.Host),
-		}, telemetry.TraceFields(ctx)...)
-
-		log.Error("failed to connect to redis", fields...)
+		)
 		return nil, err
 	}
 
 	log.Info("successfully connected to redis",
-		append([]zap.Field{
-			zap.String("host", cfg.Host),
-			zap.Int("port", cfg.Port),
-			zap.Int("db", cfg.DB),
-			zap.String("stitch_ttl", cfg.StitchTTL.String()),
-		}, telemetry.TraceFields(ctx)...)...,
+		zap.String("host", cfg.Host),
+		zap.Int("port", cfg.Port),
+		zap.Int("db", cfg.DB),
+		zap.String("stitch_ttl", cfg.StitchTTL.String()),
 	)
 
 	return client, nil

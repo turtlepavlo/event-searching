@@ -18,6 +18,10 @@ func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.H
 		return func(next http.Handler) http.Handler { return next }
 	}
 
+	if zapLog == nil {
+		zapLog = zap.NewNop()
+	}
+
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
@@ -32,6 +36,8 @@ func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.H
 						zap.String("path", r.URL.Path),
 					)
 
+					logger = telemetry.WithTrace(ctx, logger)
+
 					fields := []zap.Field{
 						zap.Any("panic", rec),
 					}
@@ -39,9 +45,7 @@ func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.H
 						fields = append(fields, zap.ByteString("stack", debug.Stack()))
 					}
 
-					logger.Error("panic in handler",
-						append(fields, telemetry.TraceFields(ctx)...)...,
-					)
+					logger.Error("panic in handler", fields...)
 
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusInternalServerError)
@@ -51,7 +55,6 @@ func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.H
 					if _, err := fmt.Fprintf(w, `{"error":"%s"}`, config.RecoverMessage); err != nil {
 						return
 					}
-
 				}
 			}()
 			next.ServeHTTP(w, r)

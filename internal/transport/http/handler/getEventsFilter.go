@@ -42,6 +42,8 @@ func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) 
 	)
 	defer span.End()
 
+	log := telemetry.WithTrace(ctx, h.log)
+
 	var request GetEventsFilterRequest
 	var decoder = schema.NewDecoder()
 	decoder.IgnoreUnknownKeys(true)
@@ -50,9 +52,7 @@ func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) 
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "decode params failed")
 
-		h.log.Error("failed to decode search params",
-			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
-		)
+		log.Error("failed to decode search params", zap.Error(err))
 		write.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -69,9 +69,7 @@ func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) 
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "search service execution failed")
 
-		h.log.Error("failed to search events",
-			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
-		)
+		log.Error("failed to search events", zap.Error(err))
 		write.WriteHeader(http.StatusInternalServerError)
 		return
 	}
@@ -83,13 +81,9 @@ func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) 
 
 	if err := json.NewEncoder(write).Encode(response); err != nil {
 		span.RecordError(err)
-		h.log.Error("failed to encode search response",
-			append([]zap.Field{zap.Error(err)}, telemetry.TraceFields(ctx)...)...,
-		)
+		log.Error("failed to encode search response", zap.Error(err))
 		return
 	}
 
-	h.log.Debug("search request processed",
-		append([]zap.Field{zap.Int("count", len(events))}, telemetry.TraceFields(ctx)...)...,
-	)
+	log.Debug("search request processed", zap.Int("count", len(events)))
 }
