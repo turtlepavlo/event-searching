@@ -32,7 +32,7 @@ import (
 // @Router       /events/search [get]
 func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) {
 	const op = "Handler.GetEventsFilter"
-	var tracer = otel.Tracer("github.com/turtlepavlo/event-searching/internal/transport/http/handler")
+	var tracer = otel.Tracer("event-searching/internal/transport/http/handler")
 
 	ctx, span := tracer.Start(req.Context(), op,
 		trace.WithAttributes(

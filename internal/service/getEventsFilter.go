@@ -13,7 +13,7 @@ import (
 
 func (srv *SearchService) SearchEventsFilter(ctx context.Context, filter domain.SearchFilter) ([]domain.Event, error) {
 	const op = "SearchService.SearchEventsFilter"
-	tracer := otel.Tracer("github.com/turtlepavlo/event-searching/internal/service")
+	tracer := otel.Tracer("event-searching/internal/service")
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 

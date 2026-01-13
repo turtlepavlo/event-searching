@@ -16,7 +16,7 @@ import (
 
 func New(ctx context.Context, cfg Config, log *zap.Logger) (*elastic.Client, error) {
 	const op = "storage.database.elastic.New"
-	tracer := otel.Tracer("github.com/turtlepavlo/event-searching/internal/storage/database/elastic")
+	tracer := otel.Tracer("event-searching/internal/storage/database/elastic")
 
 	url := fmt.Sprintf("http://%s:%d", cfg.Host, cfg.Port)
 

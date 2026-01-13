@@ -15,7 +15,7 @@ import (
 
 func New(ctx context.Context, cfg Config, log *zap.Logger) (*redis.Client, error) {
 	const op = "storage.database.redis.New"
-	tracer := otel.Tracer("github.com/turtlepavlo/event-searching/internal/storage/database/redis")
+	tracer := otel.Tracer("event-searching/internal/storage/database/redis")
 
 	ctx, span := tracer.Start(ctx, op,
 		trace.WithAttributes(
