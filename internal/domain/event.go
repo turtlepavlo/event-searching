@@ -7,9 +7,9 @@ type Event struct {
 	PerformerID   int64
 	VenueID       int64
 	Name          string
-	DateStart     time.Time
-	IsSoldOut     bool
-	DateSaleStart time.Time
+	StartDate     time.Time
+	SoldOut       bool
+	SaleStartDate time.Time
 	InfoHeader    string
 	InfoBody      string
 	Popularity    int64

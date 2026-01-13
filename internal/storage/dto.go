@@ -7,11 +7,12 @@ type EventModel struct {
 	PerformerID   int64     `json:"performer_id"`
 	VenueID       int64     `json:"venue_id"`
 	Name          string    `json:"name"`
-	DateStart     time.Time `json:"date_start"`
-	IsSoldOut     bool      `json:"is_sold_out"`
-	DateSaleStart time.Time `json:"date_sale_start,omitempty"`
+	StartDate     time.Time `json:"date_start"`
+	SoldOut       bool      `json:"is_sold_out"`
+	SaleStartDate time.Time `json:"date_sale_start,omitempty"`
 	InfoHeader    string    `json:"info_header,omitempty"`
 	InfoBody      string    `json:"info_body,omitempty"`
+	Popularity    int64     `json:"popularity,omitempty"`
 }
 
 type PartialModel struct {
@@ -19,11 +20,12 @@ type PartialModel struct {
 	PerformerID   int64     `json:"performer_id,omitempty"`
 	VenueID       int64     `json:"venue_id,omitempty"`
 	Name          string    `json:"name,omitempty"`
-	DateStart     time.Time `json:"date_start,omitempty"`
-	IsSoldOut     bool      `json:"is_sold_out,omitempty"`
-	DateSaleStart time.Time `json:"date_sale_start,omitempty"`
+	StartDate     time.Time `json:"date_start,omitempty"`
+	SoldOut       bool      `json:"is_sold_out,omitempty"`
+	SaleStartDate time.Time `json:"date_sale_start,omitempty"`
 	InfoHeader    string    `json:"info_header,omitempty"`
 	InfoBody      string    `json:"info_body,omitempty"`
+	Popularity    int64     `json:"popularity,omitempty"`
 }
 
 type SearchFilterDTO struct {

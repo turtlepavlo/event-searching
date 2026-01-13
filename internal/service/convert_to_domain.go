@@ -13,11 +13,12 @@ func (c converteToDomain) toDomainEvent(doc storage.EventModel) domain.Event {
 		PerformerID:   doc.PerformerID,
 		VenueID:       doc.VenueID,
 		Name:          doc.Name,
-		DateStart:     doc.DateStart,
-		IsSoldOut:     doc.IsSoldOut,
-		DateSaleStart: doc.DateSaleStart,
+		StartDate:     doc.StartDate,
+		SoldOut:       doc.SoldOut,
+		SaleStartDate: doc.SaleStartDate,
 		InfoHeader:    doc.InfoHeader,
 		InfoBody:      doc.InfoBody,
+		Popularity:    doc.Popularity,
 	}
 }
 

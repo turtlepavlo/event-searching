@@ -14,7 +14,7 @@ import (
 
 func (srv *SearchService) GetPopularEvents(ctx context.Context, limit, offset int64) ([]domain.Event, error) {
 	const op = "SearchService.GetPopularEvents"
-	tracer := otel.Tracer("github.com/turtlepavlo/event-searching/internal/service")
+	tracer := otel.Tracer("event-searching/internal/service")
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 

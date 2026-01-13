@@ -35,9 +35,9 @@ type EventResponse struct {
 	PerformerID   int64     `json:"performer_id" example:"101"`
 	VenueID       int64     `json:"venue_id" example:"202"`
 	Name          string    `json:"name" example:"Grand Concert"`
-	DateStart     time.Time `json:"date_start" example:"2026-05-20T19:00:00Z"`
-	IsSoldOut     bool      `json:"is_sold_out" example:"false"`
-	DateSaleStart time.Time `json:"date_sale_start,omitempty" example:"2026-01-01T10:00:00Z"`
+	StartDate     time.Time `json:"date_start" example:"2026-05-20T19:00:00Z"`
+	SoldOut       bool      `json:"is_sold_out" example:"false"`
+	SaleStartDate time.Time `json:"date_sale_start,omitempty" example:"2026-01-01T10:00:00Z"`
 	InfoHeader    string    `json:"info_header,omitempty" example:"Important Info"`
 	InfoBody      string    `json:"info_body,omitempty" example:"Doors open at 18:00"`
 	Popularity    int64     `json:"popularity" example:"150"`
