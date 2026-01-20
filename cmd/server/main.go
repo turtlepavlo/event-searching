@@ -82,13 +82,13 @@ func main() {
 		zapLogger.Error("elastic connection failed", zap.Error(err))
 		return
 	}
-	redisRepo := storage.NewFavouriteRepo(
+	redisRepo := storage.NewSearchRepo(
 		redisClient,
 		zapLogger.With(zap.String("layer", "repository"), zap.String("db", "redis")),
 		cfg.Redis.StitchTTL,
 	)
 
-	elasticRepo := storage.NewEventRepo(
+	elasticRepo := storage.NewFavouriteStore(
 		elasticClient,
 		zapLogger.With(zap.String("layer", "repository"), zap.String("db", "elastic")),
 	)

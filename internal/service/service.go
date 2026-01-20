@@ -12,19 +12,19 @@ type FavouriteStore interface {
 	PromoteToPopular(ctx context.Context, events []storage.EventModel) error
 }
 
-type EventStore interface {
+type SearchRepo interface {
 	Search(ctx context.Context, filter storage.SearchFilterDTO) ([]storage.EventModel, error)
 }
 
 type SearchService struct {
 	favouriteRepo FavouriteStore
-	eventRepo     EventStore
+	eventRepo     SearchRepo
 	log           *zap.Logger
 	toDomain      converteToDomain
 	toStore       converterToStorage
 }
 
-func NewSearchService(favouriteRepo FavouriteStore, eventRepo EventStore, log *zap.Logger) *SearchService {
+func NewSearchService(favouriteRepo FavouriteStore, eventRepo SearchRepo, log *zap.Logger) *SearchService {
 	return &SearchService{
 		favouriteRepo: favouriteRepo,
 		eventRepo:     eventRepo,

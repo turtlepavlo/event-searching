@@ -112,7 +112,7 @@ func TestFavouriteRepo_GetPopular_Table(t *testing.T) {
 				tc.mockRedis(mock)
 			}
 
-			repo := NewFavouriteRepo(rdb, zap.NewNop(), 24*time.Hour)
+			repo := NewSearchRepo(rdb, zap.NewNop(), 24*time.Hour)
 
 			got, err := repo.GetPopular(context.Background(), tc.limit, tc.offset)
 			if tc.wantErr {
@@ -234,7 +234,7 @@ func TestEventRepo_Search_Table_HTTPServer(t *testing.T) {
 			)
 			require.NoError(t, err)
 
-			repo := NewEventRepo(es, zap.NewNop())
+			repo := NewFavouriteStore(es, zap.NewNop())
 
 			got, err := repo.Search(context.Background(), tt.filter)
 			require.NoError(t, err)

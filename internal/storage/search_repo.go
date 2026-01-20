@@ -13,14 +13,14 @@ import (
 	"go.uber.org/zap"
 )
 
-type FavouriteRepo struct {
+type SearchRepo struct {
 	redis    *redis.Client
 	log      *zap.Logger
 	cacheTTL time.Duration
 }
 
-func NewFavouriteRepo(redis *redis.Client, log *zap.Logger, cacheTTL time.Duration) *FavouriteRepo {
-	return &FavouriteRepo{
+func NewSearchRepo(redis *redis.Client, log *zap.Logger, cacheTTL time.Duration) *SearchRepo {
+	return &SearchRepo{
 		redis:    redis,
 		log:      log,
 		cacheTTL: cacheTTL,
@@ -32,7 +32,7 @@ const (
 	prefixData    = "event:data:"
 )
 
-func (repo *FavouriteRepo) GetPopular(ctx context.Context, limit, offset int64) ([]EventModel, error) {
+func (repo *SearchRepo) GetPopular(ctx context.Context, limit, offset int64) ([]EventModel, error) {
 	const op = "repository.Query.GetPopular"
 	tracer := otel.Tracer("repository")
 	ctx, span := tracer.Start(ctx, op)
@@ -91,7 +91,7 @@ func (repo *FavouriteRepo) GetPopular(ctx context.Context, limit, offset int64) 
 	return events, nil
 }
 
-func (repo *FavouriteRepo) PromoteToPopular(ctx context.Context, events []EventModel) error {
+func (repo *SearchRepo) PromoteToPopular(ctx context.Context, events []EventModel) error {
 	const op = "repository.Query.PromoteToPopular"
 	tracer := otel.Tracer("repository")
 	ctx, span := tracer.Start(ctx, op)

@@ -11,19 +11,19 @@ import (
 	"go.uber.org/zap"
 )
 
-type EventRepo struct {
+type FavouriteStore struct {
 	elastic *elastic.Client
 	log     *zap.Logger
 }
 
-func NewEventRepo(elastic *elastic.Client, log *zap.Logger) *EventRepo {
-	return &EventRepo{
+func NewFavouriteStore(elastic *elastic.Client, log *zap.Logger) *FavouriteStore {
+	return &FavouriteStore{
 		elastic: elastic,
 		log:     log,
 	}
 }
 
-func (repo *EventRepo) Search(ctx context.Context, filter SearchFilterDTO) ([]EventModel, error) {
+func (repo *FavouriteStore) Search(ctx context.Context, filter SearchFilterDTO) ([]EventModel, error) {
 	const op = "repository.Query.Search"
 	tracer := otel.Tracer("repository")
 	ctx, span := tracer.Start(ctx, op)

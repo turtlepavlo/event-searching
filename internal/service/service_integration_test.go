@@ -52,8 +52,8 @@ func TestSearchService_GetPopularEvents_Warmup_Integration(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	favouriteRepo := storage.NewFavouriteRepo(rdb, zap.NewNop(), 2*time.Minute)
-	eventRepo := storage.NewEventRepo(es, zap.NewNop())
+	favouriteRepo := storage.NewSearchRepo(rdb, zap.NewNop(), 2*time.Minute)
+	eventRepo := storage.NewFavouriteStore(es, zap.NewNop())
 
 	svc := NewSearchService(
 		favouriteRepo,

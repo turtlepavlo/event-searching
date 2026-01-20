@@ -17,7 +17,7 @@ func TestFavouriteRepo_PromoteToPopular_Integration_Redis(t *testing.T) {
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 
-	repo := NewFavouriteRepo(
+	repo := NewSearchRepo(
 		rdb,
 		zap.NewNop(),
 		2*time.Minute,
@@ -60,7 +60,7 @@ func TestFavouriteRepo_GetPopular_Integration_Redis(t *testing.T) {
 	require.NoError(t, mr.Set(prefixData+"3", `{"id":3}`))
 	require.NoError(t, mr.Set(prefixData+"1", `{"id":1}`))
 
-	repo := NewFavouriteRepo(
+	repo := NewSearchRepo(
 		rdb,
 		zap.NewNop(),
 		24*time.Hour,
