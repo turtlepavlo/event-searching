@@ -32,30 +32,32 @@ import (
 // @BasePath        /api/v1
 func main() {
 	ctx, stopNotification := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stopNotification()
 
 	cfg, err := Load(ctx)
 	if err != nil {
-		log.Printf("config load failed: %v", err)
+		log.Fatalf("config load failed: %v", err)
 		return
 	}
 
 	zapLogger, shutdownLogger, err := logger.New(cfg.Logger)
 	if err != nil {
-		log.Printf("logger init failed: %v", err)
+		log.Fatalf("logger init failed: %v", err)
 		return
 	}
+
+	defer stopNotification()
+
 	defer func() {
 		shutdownContext, cancelLogger := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancelLogger()
 		if err := shutdownLogger(shutdownContext); err != nil && !errors.Is(err, syscall.ENOTTY) {
-			zapLogger.Warn("logger shutdown error", zap.Error(err))
+			zapLogger.Fatal("logger shutdown error", zap.Error(err))
 		}
 	}()
 
 	shutdownTracing, err := telemetry.InitTracing(ctx, cfg.Telemetry)
 	if err != nil {
-		zapLogger.Error("tracing init failed", zap.Error(err))
+		zapLogger.Fatal("tracing init failed", zap.Error(err))
 		return
 	}
 	defer func() {
@@ -68,7 +70,7 @@ func main() {
 
 	redisClient, err := redis.New(ctx, cfg.Redis, zapLogger)
 	if err != nil {
-		zapLogger.Error("redis connection failed", zap.Error(err))
+		zapLogger.Fatal("redis connection failed", zap.Error(err))
 		return
 	}
 	defer func() {
@@ -79,7 +81,7 @@ func main() {
 
 	elasticClient, err := elastic.New(ctx, cfg.Elastic, zapLogger)
 	if err != nil {
-		zapLogger.Error("elastic connection failed", zap.Error(err))
+		zapLogger.Fatal("elastic connection failed", zap.Error(err))
 		return
 	}
 	redisRepo := storage.NewSearchRepo(
