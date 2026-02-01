@@ -1,0 +1,82 @@
+version: "3.9"
+
+x-searching-common-env: &searching-common-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317
+  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+  OTEL_SERVICE_NAME: event-searching
+
+services:
+  searching-redis:
+    image: redis:7.2-alpine
+    container_name: searching_redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - searching_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  searching-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: searching_server
+    restart: unless-stopped
+    ports:
+      - "4541:4541"
+    depends_on:
+      searching-redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      <<: *searching-common-env
+      HOST_REDIS: searching_redis
+      REDIS_PORT: 6379
+      HOST_ELASTIC: elasticsearch
+      ELASTIC_PORT: 9200
+      KAFKA_HOST: kafka
+      KAFKA_PORT: 29092
+    networks:
+      - searching_net
+      - analytics_net
+      - monitoring_net
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
+    container_name: searching_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+    networks:
+      - searching_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9200"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+
+networks:
+  searching_net:
+    driver: bridge
+  analytics_net:
+    external: true
+    name: analytics_analytics_net
+  monitoring_net:
+    external: true
+    name: metrics_default
+
+volumes:
+  redis_data: {}
