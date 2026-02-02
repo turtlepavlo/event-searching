@@ -13,11 +13,16 @@ import (
 	"go.uber.org/zap"
 
 	_ "github.com/turtlepavlo/event-searching/docs"
+
+	"github.com/turtlepavlo/event-searching/internal/lib/jwt"
 	"github.com/turtlepavlo/event-searching/internal/service"
 	"github.com/turtlepavlo/event-searching/internal/storage"
 	"github.com/turtlepavlo/event-searching/internal/storage/database/elastic"
+	"github.com/turtlepavlo/event-searching/internal/storage/database/postgres"
 	"github.com/turtlepavlo/event-searching/internal/storage/database/redis"
+	sqlc "github.com/turtlepavlo/event-searching/internal/storage/postgres/sqlc"
 	"github.com/turtlepavlo/event-searching/internal/transport/http/handler"
+
 	"github.com/turtlepavlo/sso/pkg/logger"
 	"github.com/turtlepavlo/sso/pkg/telemetry"
 )
@@ -27,7 +32,6 @@ import (
 // @description     API service for searching and filtering events using Elasticsearch and Redis.
 // @contact.name    API Support
 // @contact.email   support@turtlepavlo.com
-
 // @host            localhost:4541
 // @BasePath        /api/v1
 func main() {
@@ -36,13 +40,11 @@ func main() {
 	cfg, err := Load(ctx)
 	if err != nil {
 		log.Fatalf("config load failed: %v", err)
-		return
 	}
 
 	zapLogger, shutdownLogger, err := logger.New(cfg.Logger)
 	if err != nil {
 		log.Fatalf("logger init failed: %v", err)
-		return
 	}
 
 	defer stopNotification()
@@ -58,7 +60,6 @@ func main() {
 	shutdownTracing, err := telemetry.InitTracing(ctx, cfg.Telemetry)
 	if err != nil {
 		zapLogger.Fatal("tracing init failed", zap.Error(err))
-		return
 	}
 	defer func() {
 		shutdownTracingContext, cancelTracing := context.WithTimeout(context.Background(), 5*time.Second)
@@ -71,7 +72,6 @@ func main() {
 	redisClient, err := redis.New(ctx, cfg.Redis, zapLogger)
 	if err != nil {
 		zapLogger.Fatal("redis connection failed", zap.Error(err))
-		return
 	}
 	defer func() {
 		if err := redisClient.Close(); err != nil {
@@ -82,8 +82,14 @@ func main() {
 	elasticClient, err := elastic.New(ctx, cfg.Elastic, zapLogger)
 	if err != nil {
 		zapLogger.Fatal("elastic connection failed", zap.Error(err))
-		return
 	}
+
+	postgresDB, err := postgres.New(ctx, cfg.Postgres, zapLogger)
+	if err != nil {
+		zapLogger.Fatal("postgres connection failed", zap.Error(err))
+	}
+	defer postgresDB.Close()
+
 	redisRepo := storage.NewSearchRepo(
 		redisClient,
 		zapLogger.With(zap.String("layer", "repository"), zap.String("db", "redis")),
@@ -95,9 +101,13 @@ func main() {
 		zapLogger.With(zap.String("layer", "repository"), zap.String("db", "elastic")),
 	)
 
+	commentRepo := sqlc.New(postgresDB.Pool)
+
 	searchService := service.NewSearchService(
+		cfg.Service,
 		redisRepo,
 		elasticRepo,
+		commentRepo,
 		zapLogger.With(zap.String("layer", "service")),
 	)
 
@@ -108,10 +118,13 @@ func main() {
 		handler.NewResponseConverter(),
 	)
 
+	jwtValidator := jwt.NewJWTValidator(cfg.Service.JWTSecret, zapLogger)
+
 	router := handler.NewRouter(
 		searchHandler,
 		cfg.HTTP,
 		zapLogger,
+		jwtValidator,
 	)
 
 	serverAddress := fmt.Sprintf("%s:%d", cfg.HTTP.Host, cfg.HTTP.Port)

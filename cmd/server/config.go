@@ -6,7 +6,9 @@ import (
 	validation "github.com/go-ozzo/ozzo-validation/v4"
 	"github.com/kelseyhightower/envconfig"
 
+	"github.com/turtlepavlo/event-searching/internal/service"
 	"github.com/turtlepavlo/event-searching/internal/storage/database/elastic"
+	"github.com/turtlepavlo/event-searching/internal/storage/database/postgres"
 	"github.com/turtlepavlo/event-searching/internal/storage/database/redis"
 	"github.com/turtlepavlo/event-searching/internal/transport/http"
 	"github.com/turtlepavlo/sso/pkg/logger"
@@ -19,6 +21,8 @@ type Config struct {
 	Telemetry telemetry.Config
 	Elastic   elastic.Config
 	Redis     redis.Config
+	Postgres  postgres.Config
+	Service   service.Config
 }
 
 func (cfg Config) ValidateWithContext(ctx context.Context) error {
@@ -28,6 +32,8 @@ func (cfg Config) ValidateWithContext(ctx context.Context) error {
 		validation.Field(&cfg.Telemetry),
 		validation.Field(&cfg.Elastic),
 		validation.Field(&cfg.Redis),
+		validation.Field(&cfg.Postgres),
+		validation.Field(&cfg.Service),
 	)
 }
 

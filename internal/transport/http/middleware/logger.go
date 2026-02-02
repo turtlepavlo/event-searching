@@ -20,10 +20,6 @@ func AccessLog(config config.Config, zapLog *zap.Logger) func(http.Handler) http
 		return func(next http.Handler) http.Handler { return next }
 	}
 
-	if zapLog == nil {
-		zapLog = zap.NewNop()
-	}
-
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ctx, span := tracer.Start(r.Context(), "HTTP Request",

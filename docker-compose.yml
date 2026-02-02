@@ -20,6 +20,27 @@ services:
       timeout: 3s
       retries: 10
 
+  searching-postgres:
+    image: postgres:16-alpine
+    container_name: searching_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: searching_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - searching_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d searching_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   searching-server:
     build:
       context: .
@@ -33,6 +54,8 @@ services:
         condition: service_healthy
       elasticsearch:
         condition: service_healthy
+      searching-postgres:
+        condition: service_healthy
     env_file:
       - .env
     environment:
@@ -43,6 +66,13 @@ services:
       ELASTIC_PORT: 9200
       KAFKA_HOST: kafka
       KAFKA_PORT: 29092
+
+      COMMENT_DB_HOST: searching_postgres
+      COMMENT_DB_PORT: 5432
+      COMMENT_DB_USER: postgres
+      COMMENT_DB_PASSWORD: postgres
+      COMMENT_DB_NAME: searching_db
+      COMMENT_DB_SSLMODE: disable
     networks:
       - searching_net
       - analytics_net
@@ -67,7 +97,6 @@ services:
       timeout: 5s
       retries: 10
 
-
 networks:
   searching_net:
     driver: bridge
@@ -80,3 +109,4 @@ networks:
 
 volumes:
   redis_data: {}
+  postgres_data: {}

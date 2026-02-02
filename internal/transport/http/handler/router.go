@@ -13,7 +13,7 @@ import (
 	mw "github.com/turtlepavlo/event-searching/internal/transport/http/middleware"
 )
 
-func NewRouter(hand *Handler, cfg config.Config, zapLog *zap.Logger) *mux.Router {
+func NewRouter(hand *Handler, cfg config.Config, zapLog *zap.Logger, validator mw.TokenValidator) *mux.Router {
 	rout := mux.NewRouter().StrictSlash(true)
 
 	rout.Use(mw.Recover(cfg, zapLog))
@@ -31,6 +31,13 @@ func NewRouter(hand *Handler, cfg config.Config, zapLog *zap.Logger) *mux.Router
 
 	api.HandleFunc("/events", hand.GetEvents).Methods(http.MethodGet)
 	api.HandleFunc("/events/search", hand.GetEventsFilter).Methods(http.MethodGet)
+
+	api.HandleFunc("/comments/list", hand.GetComments).Methods(http.MethodGet)
+	api.HandleFunc("/comments/rating", hand.GetRating).Methods(http.MethodGet)
+
+	private := api.NewRoute().Subrouter()
+	private.Use(mw.Auth(validator, zapLog))
+	private.HandleFunc("/comments", hand.SetComment).Methods(http.MethodPost)
 
 	return rout
 }
