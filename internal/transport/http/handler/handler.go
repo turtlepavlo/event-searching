@@ -7,7 +7,7 @@ import (
 	"go.uber.org/zap"
 )
 
-type SearchingService interface {
+type SearchService interface {
 	GetPopularEvents(ctx context.Context, limit, offset int64) ([]domain.Event, error)
 	SearchEventsFilter(ctx context.Context, filter domain.SearchFilter) ([]domain.Event, error)
 
@@ -17,13 +17,13 @@ type SearchingService interface {
 }
 
 type Handler struct {
-	srv      SearchingService
+	srv      SearchService
 	log      *zap.Logger
 	reqConv  *RequestConverter
 	respConv *ResponseConverter
 }
 
-func New(log *zap.Logger, srv SearchingService, reqConv *RequestConverter, respConv *ResponseConverter) *Handler {
+func New(log *zap.Logger, srv SearchService, reqConv *RequestConverter, respConv *ResponseConverter) *Handler {
 	return &Handler{
 		srv:      srv,
 		log:      log,

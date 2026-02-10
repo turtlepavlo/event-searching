@@ -9,9 +9,9 @@ import (
 
 var ErrInvalidPagination = errors.New("invalid pagination")
 
-func (s *SearchService) GetComments(ctx context.Context, in domain.ListComments) ([]domain.Comment, error) {
-	limit := in.Limit
-	offset := in.Offset
+func (s *SearchService) GetComments(ctx context.Context, req domain.ListComments) ([]domain.Comment, error) {
+	limit := req.Limit
+	offset := req.Offset
 
 	if limit == 0 {
 		limit = s.cfg.CommentsDefaultLimit
@@ -24,7 +24,7 @@ func (s *SearchService) GetComments(ctx context.Context, in domain.ListComments)
 	}
 
 	params := s.toStore.toListCommentsParams(domain.ListComments{
-		EventID: in.EventID,
+		EventID: req.EventID,
 		Limit:   limit,
 		Offset:  offset,
 	})

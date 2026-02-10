@@ -45,14 +45,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      secrets:
+        - github_token
     container_name: searching_server
     restart: unless-stopped
     ports:
       - "4541:4541"
     depends_on:
       searching-redis:
-        condition: service_healthy
-      elasticsearch:
         condition: service_healthy
       searching-postgres:
         condition: service_healthy
@@ -61,52 +61,35 @@ services:
     environment:
       <<: *searching-common-env
       HOST_REDIS: searching_redis
-      REDIS_PORT: 6379
+      PORT_REDIS: 6379
       HOST_ELASTIC: elasticsearch
-      ELASTIC_PORT: 9200
+      PORT_ELASTIC: 9200
       KAFKA_HOST: kafka
       KAFKA_PORT: 29092
 
-      COMMENT_DB_HOST: searching_postgres
-      COMMENT_DB_PORT: 5432
-      COMMENT_DB_USER: postgres
-      COMMENT_DB_PASSWORD: postgres
-      COMMENT_DB_NAME: searching_db
-      COMMENT_DB_SSLMODE: disable
+      EVENT_SEARCHING_DB_HOST: searching_postgres
+      EVENT_SEARCHING_DB_PORT: 5432
+      EVENT_SEARCHING_DB_USER: postgres
+      EVENT_SEARCHING_DB_PASSWORD: postgres
+      EVENT_SEARCHING_DB_NAME: searching_db
+      EVENT_SEARCHING_DB_SSLMODE: disable
     networks:
       - searching_net
-      - analytics_net
-      - monitoring_net
+      - infra_shared
     extra_hosts:
       - "host.docker.internal:host-gateway"
-
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
-    container_name: searching_elasticsearch
-    restart: unless-stopped
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-    ports:
-      - "9200:9200"
-    networks:
-      - searching_net
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:9200"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
 
 networks:
   searching_net:
     driver: bridge
-  analytics_net:
+  infra_shared:
     external: true
-    name: analytics_analytics_net
-  monitoring_net:
-    external: true
-    name: metrics_default
+    name: infra_shared
 
 volumes:
   redis_data: {}
   postgres_data: {}
+
+secrets:
+  github_token:
+    environment: SEARCH
