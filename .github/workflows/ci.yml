@@ -31,10 +31,11 @@ jobs:
           go env -w GONOSUMDB=github.com/turtlepavlo/*
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v3
+        uses: golangci/golangci-lint-action@v5
         with:
           version: latest
-          args: --timeout=5m
+          install-mode: go
+          args: --timeout=5m --out-format=colored-line-number
 
   security:
     name: 2. Security Check
