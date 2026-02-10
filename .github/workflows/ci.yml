@@ -6,76 +6,76 @@ on:
   pull_request:
     branches: [ "main", "dev" ]
 
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
 jobs:
   lint:
     name: 1. Lint Code
-    runs-on: ubuntu-22.04
-    env:
-      GOPRIVATE: github.com/turtlepavlo/*
-      GONOSUMDB: github.com/turtlepavlo/*
-      GONOPROXY: github.com/turtlepavlo/*
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Configure Private Access
         env:
           TOKEN: ${{ secrets.GH_PAT }}
-        run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
-
-      - name: Setup Go
-        uses: actions/setup-go@v4
-        with:
-          go-version-file: 'go.mod'
-          cache: false
-
-      - name: Configure GOPRIVATE
         run: |
-          go env -w GOPRIVATE=github.com/turtlepavlo/*
-          go env -w GONOSUMDB=github.com/turtlepavlo/*
-
-      - name: Install golangci-lint
-        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-
-      - name: Run golangci-lint
-        run: golangci-lint run --timeout=5m --out-format=colored-line-number
-
-  security:
-    name: 2. Security Check
-    runs-on: ubuntu-22.04
-    needs: lint
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Configure Private Access
-        env:
-          TOKEN: ${{ secrets.GH_PAT }}
-        run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+          git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
 
       - name: Setup Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v5
         with:
           go-version: '1.24'
           cache: true
+          go-version-file: 'go.mod'
 
-      - name: Configure GOPRIVATE
-        run: |
-          go env -w GOPRIVATE=github.com/turtlepavlo/*
-          go env -w GONOSUMDB=github.com/turtlepavlo/*
+      - name: Download Dependencies
+        run: go mod download
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+          args: --timeout=5m --out-format=colored-line-number
+        env:
+          GOPRIVATE: github.com/turtlepavlo/*
+
+  security:
+    name: 2. Security Check
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure Private Access
+        env:
+          TOKEN: ${{ secrets.GH_PAT }}
+        run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: true
 
       - name: Install and run govulncheck
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
+        env:
+          GOPRIVATE: github.com/turtlepavlo/*
 
   build:
     name: 3. Build App
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     needs: security
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Configure Private Access
         env:
@@ -83,22 +83,19 @@ jobs:
         run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
 
       - name: Setup Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v5
         with:
           go-version: '1.24'
           cache: true
 
-      - name: Configure GOPRIVATE
-        run: |
-          go env -w GOPRIVATE=github.com/turtlepavlo/*
-          go env -w GONOSUMDB=github.com/turtlepavlo/*
-
       - name: Build
         run: go build -v ./...
+        env:
+          GOPRIVATE: github.com/turtlepavlo/*
 
   test:
     name: 4. Integration Tests
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     needs: build
     services:
       redis:
@@ -121,7 +118,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Configure Private Access
         env:
@@ -129,15 +126,12 @@ jobs:
         run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
 
       - name: Setup Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v5
         with:
           go-version: '1.24'
           cache: true
 
-      - name: Configure GOPRIVATE
-        run: |
-          go env -w GOPRIVATE=github.com/turtlepavlo/*
-          go env -w GONOSUMDB=github.com/turtlepavlo/*
-
       - name: Run Tests
         run: go test -v -race -cover ./...
+        env:
+          GOPRIVATE: github.com/turtlepavlo/*

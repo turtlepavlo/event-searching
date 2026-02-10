@@ -2,7 +2,7 @@ run:
   timeout: 5m
   tests: true
   issues-exit-code: 1
-  go: '1.24.11'
+  go: '1.24'
 
 linters:
   disable-all: true
@@ -69,7 +69,3 @@ issues:
         - bodyclose
   exclude:
     - G104
-
-output:
-  formats:
-    - format: colored-line-number
