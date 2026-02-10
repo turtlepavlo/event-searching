@@ -10,6 +10,10 @@ jobs:
   lint:
     name: 1. Lint Code
     runs-on: ubuntu-22.04
+    env:
+      GOPRIVATE: github.com/turtlepavlo/*
+      GONOSUMDB: github.com/turtlepavlo/*
+      GONOPROXY: github.com/turtlepavlo/*
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -22,7 +26,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v4
         with:
-          go-version: '1.24'
+          go-version-file: 'go.mod'
           cache: false
 
       - name: Configure GOPRIVATE
@@ -30,12 +34,11 @@ jobs:
           go env -w GOPRIVATE=github.com/turtlepavlo/*
           go env -w GONOSUMDB=github.com/turtlepavlo/*
 
+      - name: Install golangci-lint
+        run: go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v5
-        with:
-          version: latest
-          install-mode: go
-          args: --timeout=5m --out-format=colored-line-number
+        run: golangci-lint run --timeout=5m --out-format=colored-line-number
 
   security:
     name: 2. Security Check
