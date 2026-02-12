@@ -13,13 +13,9 @@ import (
 	config "github.com/turtlepavlo/event-searching/internal/transport/http"
 )
 
-func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.Handler {
-	if !config.RecoverEnabled {
+func Recover(cfg config.Config, zapLog *zap.Logger) func(http.Handler) http.Handler {
+	if !cfg.RecoverEnabled {
 		return func(next http.Handler) http.Handler { return next }
-	}
-
-	if zapLog == nil {
-		zapLog = zap.NewNop()
 	}
 
 	return func(next http.Handler) http.Handler {
@@ -41,7 +37,7 @@ func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.H
 					fields := []zap.Field{
 						zap.Any("panic", rec),
 					}
-					if config.RecoverStack {
+					if cfg.RecoverStack {
 						fields = append(fields, zap.ByteString("stack", debug.Stack()))
 					}
 
@@ -49,10 +45,7 @@ func Recover(config config.Config, zapLog *zap.Logger) func(http.Handler) http.H
 
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusInternalServerError)
-
-					w.Header().Set("Content-Type", "application/json")
-
-					if _, err := fmt.Fprintf(w, `{"error":"%s"}`, config.RecoverMessage); err != nil {
+					if _, err := fmt.Fprintf(w, `{"error":"%s"}`, cfg.RecoverMessage); err != nil {
 						return
 					}
 				}
