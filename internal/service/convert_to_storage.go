@@ -20,6 +20,13 @@ func (converterToStorage) toStorageFilter(filter domain.SearchFilter) storage.Se
 	}
 }
 
+func (converterToStorage) toPopularFilter(limit, offset int64) storage.SearchFilterDTO {
+	return storage.SearchFilterDTO{
+		Limit:  limit,
+		Offset: offset,
+	}
+}
+
 func (c converterToStorage) toCreateCommentParams(comment domain.UpsertComment) sqlc.CreateCommentParams {
 	return sqlc.CreateCommentParams{
 		EventID:      comment.EventID,
@@ -35,5 +42,13 @@ func (c converterToStorage) toListCommentsParams(list domain.ListComments) sqlc.
 		EventID:    list.EventID,
 		PageOffset: list.Offset,
 		PageLimit:  list.Limit,
+	}
+}
+
+func (c converterToStorage) toListCommentsParamsFromParts(eventID, limit, offset int64) sqlc.ListCommentsByEventParams {
+	return sqlc.ListCommentsByEventParams{
+		EventID:    eventID,
+		PageOffset: offset,
+		PageLimit:  limit,
 	}
 }

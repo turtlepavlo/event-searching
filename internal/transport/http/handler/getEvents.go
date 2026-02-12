@@ -67,10 +67,8 @@ func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 	}
 
 	response := h.respConv.ToEventsResponse(events, int64(len(events)))
-
 	write.Header().Set("Content-Type", "application/json")
 	write.WriteHeader(http.StatusOK)
-
 	if err := json.NewEncoder(write).Encode(response); err != nil {
 		span.RecordError(err)
 		log.Error("failed to encode response", zap.Error(err))

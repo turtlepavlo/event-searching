@@ -23,12 +23,7 @@ func (s *SearchService) GetComments(ctx context.Context, req domain.ListComments
 		return nil, ErrInvalidPagination
 	}
 
-	params := s.toStore.toListCommentsParams(domain.ListComments{
-		EventID: req.EventID,
-		Limit:   limit,
-		Offset:  offset,
-	})
-
+	params := s.toStore.toListCommentsParamsFromParts(req.EventID, limit, offset)
 	items, err := s.commentRepo.ListCommentsByEvent(ctx, params)
 	if err != nil {
 		return nil, err

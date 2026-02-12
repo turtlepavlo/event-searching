@@ -14,7 +14,7 @@ import (
 
 func (srv *SearchService) GetPopularEvents(ctx context.Context, limit, offset int64) ([]domain.Event, error) {
 	const op = "SearchService.GetPopularEvents"
-	tracer := otel.Tracer("event-searching/internal/service")
+	tracer := otel.Tracer("/internal/service")
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 
@@ -30,11 +30,7 @@ func (srv *SearchService) GetPopularEvents(ctx context.Context, limit, offset in
 			zap.Int64("limit", limit),
 		)
 
-		storageFilter := storage.SearchFilterDTO{
-			Limit:  limit,
-			Offset: offset,
-		}
-
+		storageFilter := srv.toStore.toPopularFilter(limit, offset)
 		docs, err = srv.eventRepo.Search(ctx, storageFilter)
 		if err != nil {
 			span.RecordError(err)
