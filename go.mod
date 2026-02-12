@@ -1,8 +1,6 @@
 module github.com/turtlepavlo/event-searching
 
-go 1.24.12
-
-toolchain go1.24.13
+go 1.24.13
 
 require (
 	github.com/alicebob/miniredis/v2 v2.35.0

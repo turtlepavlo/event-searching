@@ -7,7 +7,7 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger"
 	"go.uber.org/zap"
 
-	_ "github.com/turtlepavlo/event-searching/docs"
+	_ "github.com/turtlepavlo/event-searching/docs" // swagger docs
 
 	config "github.com/turtlepavlo/event-searching/internal/transport/http"
 	mw "github.com/turtlepavlo/event-searching/internal/transport/http/middleware"

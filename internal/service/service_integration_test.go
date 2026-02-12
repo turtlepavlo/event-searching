@@ -21,15 +21,15 @@ import (
 
 type noopCommentRepo struct{}
 
-func (noopCommentRepo) CreateComment(ctx context.Context, comment sqlc.CreateCommentParams) (sqlc.CreateCommentRow, error) {
+func (noopCommentRepo) CreateComment(_ context.Context, _ sqlc.CreateCommentParams) (sqlc.CreateCommentRow, error) {
 	panic("CreateComment must not be called in this integration test")
 }
 
-func (noopCommentRepo) ListCommentsByEvent(ctx context.Context, req sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
+func (noopCommentRepo) ListCommentsByEvent(_ context.Context, _ sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
 	panic("ListCommentsByEvent must not be called in this integration test")
 }
 
-func (noopCommentRepo) GetRatingByEvent(ctx context.Context, eventID int64) (sqlc.GetRatingByEventRow, error) {
+func (noopCommentRepo) GetRatingByEvent(_ context.Context, _ int64) (sqlc.GetRatingByEventRow, error) {
 	panic("GetRatingByEvent must not be called in this integration test")
 }
 

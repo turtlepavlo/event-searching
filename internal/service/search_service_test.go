@@ -186,7 +186,7 @@ func TestSearchService_SearchEventsFilter_Table(t *testing.T) {
 		{
 			name: "eventRepo.Search returns error -> return error, no promote",
 			setup: func(m *mockSearchStore) {
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+				m.searchFn = func(_ context.Context, _ storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					return nil, errors.New("elastic down")
 				}
 			},
@@ -198,7 +198,7 @@ func TestSearchService_SearchEventsFilter_Table(t *testing.T) {
 		{
 			name: "eventRepo.Search returns empty -> ok, no promote",
 			setup: func(m *mockSearchStore) {
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+				m.searchFn = func(_ context.Context, _ storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					return []storage.EventModel{}, nil
 				}
 			},
@@ -210,13 +210,13 @@ func TestSearchService_SearchEventsFilter_Table(t *testing.T) {
 		{
 			name: "eventRepo.Search returns docs -> ok, promote called async",
 			setup: func(m *mockSearchStore) {
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+				m.searchFn = func(_ context.Context, _ storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					return []storage.EventModel{
 						{ID: 1},
 						{ID: 2},
 					}, nil
 				}
-				m.promoteFn = func(ctx context.Context, events []storage.EventModel) error { return nil }
+				m.promoteFn = func(_ context.Context, _ []storage.EventModel) error { return nil }
 			},
 			filter:      domain.SearchFilter{},
 			wantErr:     false,
@@ -288,10 +288,10 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			limit:  2,
 			offset: 0,
 			setup: func(m *mockSearchStore) {
-				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventModel, error) {
+				m.getPopularFn = func(_ context.Context, _ int64, _ int64) ([]storage.EventModel, error) {
 					return []storage.EventModel{{ID: 10}, {ID: 11}}, nil
 				}
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+				m.searchFn = func(_ context.Context, _ storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					t.Fatalf("Search must not be called on redis hit")
 					return nil, nil
 				}
@@ -306,13 +306,13 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			limit:  2,
 			offset: 0,
 			setup: func(m *mockSearchStore) {
-				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventModel, error) {
+				m.getPopularFn = func(_ context.Context, _ int64, _ int64) ([]storage.EventModel, error) {
 					return nil, errors.New("redis down")
 				}
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+				m.searchFn = func(_ context.Context, _ storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					return []storage.EventModel{{ID: 1}, {ID: 2}}, nil
 				}
-				m.promoteFn = func(ctx context.Context, events []storage.EventModel) error { return nil }
+				m.promoteFn = func(_ context.Context, _ []storage.EventModel) error { return nil }
 			},
 			wantErr:         false,
 			wantLen:         2,
@@ -324,10 +324,10 @@ func TestSearchService_GetPopularEvents_Table(t *testing.T) {
 			limit:  5,
 			offset: 10,
 			setup: func(m *mockSearchStore) {
-				m.getPopularFn = func(ctx context.Context, limit, offset int64) ([]storage.EventModel, error) {
+				m.getPopularFn = func(_ context.Context, _ int64, _ int64) ([]storage.EventModel, error) {
 					return []storage.EventModel{}, nil
 				}
-				m.searchFn = func(ctx context.Context, f storage.SearchFilterDTO) ([]storage.EventModel, error) {
+				m.searchFn = func(_ context.Context, _ storage.SearchFilterDTO) ([]storage.EventModel, error) {
 					return nil, errors.New("elastic down")
 				}
 			},
@@ -411,7 +411,7 @@ func TestSearchService_SetComment_Table(t *testing.T) {
 		{
 			name: "commentRepo.CreateComment error -> return error",
 			setup: func(m *mockSearchStore) {
-				m.createCommentFn = func(ctx context.Context, arg sqlc.CreateCommentParams) (sqlc.CreateCommentRow, error) {
+				m.createCommentFn = func(_ context.Context, _ sqlc.CreateCommentParams) (sqlc.CreateCommentRow, error) {
 					return sqlc.CreateCommentRow{}, errors.New("db down")
 				}
 			},
@@ -427,7 +427,7 @@ func TestSearchService_SetComment_Table(t *testing.T) {
 		{
 			name: "ok -> CreateComment called with mapped params",
 			setup: func(m *mockSearchStore) {
-				m.createCommentFn = func(ctx context.Context, arg sqlc.CreateCommentParams) (sqlc.CreateCommentRow, error) {
+				m.createCommentFn = func(_ context.Context, arg sqlc.CreateCommentParams) (sqlc.CreateCommentRow, error) {
 					return sqlc.CreateCommentRow{
 						ID:           1,
 						EventID:      arg.EventID,
@@ -507,7 +507,7 @@ func TestSearchService_GetComments_Table(t *testing.T) {
 		{
 			name: "limit=0 -> use default limit, ok empty",
 			setup: func(m *mockSearchStore) {
-				m.listCommentsFn = func(ctx context.Context, arg sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
+				m.listCommentsFn = func(_ context.Context, _ sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
 					return []sqlc.EventComment{}, nil
 				}
 			},
@@ -521,7 +521,7 @@ func TestSearchService_GetComments_Table(t *testing.T) {
 		{
 			name: "limit > max -> ErrInvalidPagination",
 			setup: func(m *mockSearchStore) {
-				m.listCommentsFn = func(ctx context.Context, arg sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
+				m.listCommentsFn = func(_ context.Context, _ sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
 					t.Fatalf("ListCommentsByEvent must not be called on invalid pagination")
 					return nil, nil
 				}
@@ -533,7 +533,7 @@ func TestSearchService_GetComments_Table(t *testing.T) {
 		{
 			name: "offset > max -> ErrInvalidPagination",
 			setup: func(m *mockSearchStore) {
-				m.listCommentsFn = func(ctx context.Context, arg sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
+				m.listCommentsFn = func(_ context.Context, _ sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
 					t.Fatalf("ListCommentsByEvent must not be called on invalid pagination")
 					return nil, nil
 				}
@@ -545,7 +545,7 @@ func TestSearchService_GetComments_Table(t *testing.T) {
 		{
 			name: "ok -> maps sqlc.EventComment to domain.Comment",
 			setup: func(m *mockSearchStore) {
-				m.listCommentsFn = func(ctx context.Context, arg sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
+				m.listCommentsFn = func(_ context.Context, arg sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
 					return []sqlc.EventComment{
 						{
 							ID:           7,
@@ -632,7 +632,7 @@ func TestSearchService_GetRating_Table(t *testing.T) {
 		{
 			name: "repo error -> return error",
 			setup: func(m *mockSearchStore) {
-				m.getRatingFn = func(ctx context.Context, eventID int64) (sqlc.GetRatingByEventRow, error) {
+				m.getRatingFn = func(_ context.Context, _ int64) (sqlc.GetRatingByEventRow, error) {
 					return sqlc.GetRatingByEventRow{}, errors.New("db down")
 				}
 			},
@@ -642,7 +642,7 @@ func TestSearchService_GetRating_Table(t *testing.T) {
 		{
 			name: "ok -> map to domain.Rating",
 			setup: func(m *mockSearchStore) {
-				m.getRatingFn = func(ctx context.Context, eventID int64) (sqlc.GetRatingByEventRow, error) {
+				m.getRatingFn = func(_ context.Context, eventID int64) (sqlc.GetRatingByEventRow, error) {
 					return sqlc.GetRatingByEventRow{
 						EventID:   eventID,
 						AvgTenths: 49,

@@ -60,6 +60,10 @@ linters:
       - tmp
       - docs
     rules:
+      - path: ^internal/
+        linters:
+          - revive
+        text: "exported"
       - path: _test\.go
         linters:
           - goconst
