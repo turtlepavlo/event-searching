@@ -1,4 +1,4 @@
-version: 2
+version: "2"
 
 run:
   timeout: 5m
@@ -7,10 +7,9 @@ run:
   go: '1.24'
 
 linters:
-  disable-all: true
+  default: none
   enable:
     - errcheck
-    - gosimple
     - govet
     - ineffassign
     - staticcheck
@@ -25,48 +24,47 @@ linters:
     - noctx
     - rowserrcheck
     - sqlclosecheck
-
-linters-settings:
-  govet:
-    enable-all: true
-    disable:
-      - fieldalignment
-      - shadow
-  goconst:
-    min-len: 3
-    min-occurrences: 3
-  revive:
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+        - shadow
+    goconst:
+      min-len: 3
+      min-occurrences: 3
+    revive:
+      rules:
+        - name: exported
+          severity: warning
+          arguments:
+            - "checkPrivateReceivers"
+        - name: package-comments
+          disabled: true
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - experimental
+        - opinionated
+        - performance
+        - style
+      disabled-checks:
+        - whyNoLint
+        - wrapperFunc
+        - hugeParam
+  exclusions:
+    paths:
+      - bin
+      - vendor
+      - var
+      - tmp
+      - docs
     rules:
-      - name: exported
-        severity: warning
-        arguments:
-          - "checkPrivateReceivers"
-      - name: package-comments
-        disabled: true
-  gocritic:
-    enabled-tags:
-      - diagnostic
-      - experimental
-      - opinionated
-      - performance
-      - style
-    disabled-checks:
-      - whyNoLint
-      - wrapperFunc
-      - hugeParam
-
-issues:
-  exclude-dirs:
-    - bin
-    - vendor
-    - var
-    - tmp
-    - docs
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - goconst
-        - gosec
-        - bodyclose
-  exclude:
-    - G104
+      - path: _test\.go
+        linters:
+          - goconst
+          - gosec
+          - bodyclose
+      - linters:
+          - gosec
+        text: "G104"
