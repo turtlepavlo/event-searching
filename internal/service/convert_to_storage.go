@@ -37,14 +37,6 @@ func (c converterToStorage) toCreateCommentParams(comment domain.UpsertComment) 
 	}
 }
 
-func (c converterToStorage) toListCommentsParams(list domain.ListComments) sqlc.ListCommentsByEventParams {
-	return sqlc.ListCommentsByEventParams{
-		EventID:    list.EventID,
-		PageOffset: list.Offset,
-		PageLimit:  list.Limit,
-	}
-}
-
 func (c converterToStorage) toListCommentsParamsFromParts(eventID, limit, offset int64) sqlc.ListCommentsByEventParams {
 	return sqlc.ListCommentsByEventParams{
 		EventID:    eventID,
