@@ -17,3 +17,25 @@ func (c *RequestConverter) ToDomainFilter(req GetEventsFilterRequest) domain.Sea
 		Offset:      req.Offset,
 	}
 }
+
+func (c *RequestConverter) ToDomainUpsertComment(req SetCommentRequest, userID int64) domain.UpsertComment {
+	return domain.UpsertComment{
+		EventID: req.EventID,
+		UserID:  userID,
+		Nick:    req.Nick,
+		Text:    req.Text,
+		Rating:  req.Rating,
+	}
+}
+
+func (c *RequestConverter) ToDomainListComments(req GetCommentsRequest) domain.ListComments {
+	return domain.ListComments{
+		EventID: req.EventID,
+		Limit:   req.Limit,
+		Offset:  req.Offset,
+	}
+}
+
+func (c *RequestConverter) ToDomainEventID(req GetRatingRequest) int64 {
+	return req.EventID
+}

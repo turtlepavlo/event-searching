@@ -16,9 +16,9 @@ type FavouriteStore struct {
 	log     *zap.Logger
 }
 
-func NewFavouriteStore(elastic *elastic.Client, log *zap.Logger) *FavouriteStore {
+func NewFavouriteStore(el *elastic.Client, log *zap.Logger) *FavouriteStore {
 	return &FavouriteStore{
-		elastic: elastic,
+		elastic: el,
 		log:     log,
 	}
 }
@@ -29,7 +29,7 @@ func (repo *FavouriteStore) Search(ctx context.Context, filter SearchFilterDTO) 
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 
-	log := telemetry.WithTrace(ctx, repo.log)
+	logger := telemetry.WithTrace(ctx, repo.log)
 
 	query := elastic.NewBoolQuery()
 
@@ -71,7 +71,7 @@ func (repo *FavouriteStore) Search(ctx context.Context, filter SearchFilterDTO) 
 
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "elastic search failed")
-		log.Error("elastic search request failed", zap.Error(err))
+		logger.Error("elastic search request failed", zap.Error(err))
 		return nil, err
 	}
 
@@ -79,7 +79,7 @@ func (repo *FavouriteStore) Search(ctx context.Context, filter SearchFilterDTO) 
 	for _, hit := range searchResult.Hits.Hits {
 		var doc EventModel
 		if err := json.Unmarshal(hit.Source, &doc); err != nil {
-			repo.log.Error("failed to unmarshal elastic doc", zap.String("id", hit.Id))
+			logger.Error("failed to unmarshal elastic doc", zap.String("id", hit.Id))
 			continue
 		}
 		events = append(events, doc)

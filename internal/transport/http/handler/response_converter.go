@@ -26,7 +26,10 @@ func (c *ResponseConverter) ToEventsResponse(events []domain.Event, count int64)
 	for i := range events {
 		res[i] = c.ToEventResponse(events[i])
 	}
-	return GetEventsResponse{Events: res, Count: count}
+	return GetEventsResponse{
+		Events: res,
+		Count:  count,
+	}
 }
 
 func (c *ResponseConverter) ToEventsFilterResponse(events []domain.Event, count int64) GetEventsFilterResponse {
@@ -34,5 +37,40 @@ func (c *ResponseConverter) ToEventsFilterResponse(events []domain.Event, count 
 	for i := range events {
 		res[i] = c.ToEventResponse(events[i])
 	}
-	return GetEventsFilterResponse{Events: res, Count: count}
+	return GetEventsFilterResponse{
+		Events: res,
+		Count:  count,
+	}
+}
+
+func (c *ResponseConverter) ToComment(item domain.Comment) Comment {
+	return Comment{
+		EventID: item.EventID,
+		UserID:  item.UserID,
+		Nick:    item.Nick,
+		Text:    item.Text,
+		Rating:  item.Rating,
+	}
+}
+
+func (c *ResponseConverter) ToCommentsResponse(req GetCommentsRequest, items []domain.Comment) GetCommentsResponse {
+	out := make([]Comment, len(items))
+	for i := range items {
+		out[i] = c.ToComment(items[i])
+	}
+
+	return GetCommentsResponse{
+		EventID: req.EventID,
+		Limit:   req.Limit,
+		Offset:  req.Offset,
+		Items:   out,
+	}
+}
+
+func (c *ResponseConverter) ToRatingResponse(r domain.Rating) GetRatingResponse {
+	return GetRatingResponse{
+		EventID: r.EventID,
+		Avg:     r.Avg,
+		Count:   r.Count,
+	}
 }

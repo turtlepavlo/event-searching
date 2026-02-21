@@ -15,11 +15,33 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 	"github.com/turtlepavlo/event-searching/internal/storage"
+	sqlc "github.com/turtlepavlo/event-searching/internal/storage/postgres/sqlc"
 	"go.uber.org/zap"
 )
 
+type noopCommentRepo struct{}
+
+func (noopCommentRepo) CreateComment(_ context.Context, _ sqlc.CreateCommentParams) (sqlc.CreateCommentRow, error) {
+	panic("CreateComment must not be called in this integration test")
+}
+
+func (noopCommentRepo) ListCommentsByEvent(_ context.Context, _ sqlc.ListCommentsByEventParams) ([]sqlc.EventComment, error) {
+	panic("ListCommentsByEvent must not be called in this integration test")
+}
+
+func (noopCommentRepo) GetRatingByEvent(_ context.Context, _ int64) (sqlc.GetRatingByEventRow, error) {
+	panic("GetRatingByEvent must not be called in this integration test")
+}
+
 func TestSearchService_GetPopularEvents_Warmup_Integration(t *testing.T) {
 	t.Parallel()
+
+	cfg := Config{
+		JWTSecret:            "test",
+		CommentsDefaultLimit: 20,
+		CommentsMaxLimit:     100,
+		CommentsMaxOffset:    100000,
+	}
 
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
@@ -56,8 +78,10 @@ func TestSearchService_GetPopularEvents_Warmup_Integration(t *testing.T) {
 	eventRepo := storage.NewFavouriteStore(es, zap.NewNop())
 
 	svc := NewSearchService(
+		cfg,
 		favouriteRepo,
 		eventRepo,
+		noopCommentRepo{},
 		zap.NewNop(),
 	)
 

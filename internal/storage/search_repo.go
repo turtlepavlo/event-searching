@@ -19,10 +19,10 @@ type SearchRepo struct {
 	cacheTTL time.Duration
 }
 
-func NewSearchRepo(redis *redis.Client, log *zap.Logger, cacheTTL time.Duration) *SearchRepo {
+func NewSearchRepo(rdb *redis.Client, logger *zap.Logger, cacheTTL time.Duration) *SearchRepo {
 	return &SearchRepo{
-		redis:    redis,
-		log:      log,
+		redis:    rdb,
+		log:      logger,
 		cacheTTL: cacheTTL,
 	}
 }
@@ -38,13 +38,13 @@ func (repo *SearchRepo) GetPopular(ctx context.Context, limit, offset int64) ([]
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 
-	log := telemetry.WithTrace(ctx, repo.log)
+	logger := telemetry.WithTrace(ctx, repo.log)
 
 	ids, err := repo.redis.ZRevRange(ctx, prefixPopular, offset, offset+limit-1).Result()
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "failed to get ranking")
-		log.Error("redis ranking fetch failed", zap.Error(err))
+		logger.Error("redis ranking fetch failed", zap.Error(err))
 		return nil, err
 	}
 
@@ -61,7 +61,7 @@ func (repo *SearchRepo) GetPopular(ctx context.Context, limit, offset int64) ([]
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "failed to mget data")
-		log.Error("redis mget failed", zap.Error(err))
+		logger.Error("redis mget failed", zap.Error(err))
 		return nil, err
 	}
 
@@ -78,7 +78,7 @@ func (repo *SearchRepo) GetPopular(ctx context.Context, limit, offset int64) ([]
 
 		var doc EventModel
 		if err := json.Unmarshal([]byte(strPayload), &doc); err != nil {
-			repo.log.Warn("failed to unmarshal cached event",
+			logger.Warn("failed to unmarshal cached event",
 				zap.String("key", keys[i]),
 				zap.Error(err),
 			)
@@ -97,14 +97,13 @@ func (repo *SearchRepo) PromoteToPopular(ctx context.Context, events []EventMode
 	ctx, span := tracer.Start(ctx, op)
 	defer span.End()
 
-	log := telemetry.WithTrace(ctx, repo.log)
+	logger := telemetry.WithTrace(ctx, repo.log)
 
 	if len(events) == 0 {
 		return nil
 	}
 
 	pipe := repo.redis.Pipeline()
-
 	for i := range events {
 		event := events[i]
 		pipe.ZIncrBy(ctx, prefixPopular, 1, fmt.Sprintf("%d", event.ID))
@@ -119,7 +118,7 @@ func (repo *SearchRepo) PromoteToPopular(ctx context.Context, events []EventMode
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "redis pipeline failed")
-		log.Error("failed to promote events in redis", zap.Error(err))
+		logger.Error("failed to promote events in redis", zap.Error(err))
 		return err
 	}
 

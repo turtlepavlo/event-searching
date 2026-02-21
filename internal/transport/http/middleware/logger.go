@@ -13,15 +13,11 @@ import (
 	config "github.com/turtlepavlo/event-searching/internal/transport/http"
 )
 
-func AccessLog(config config.Config, zapLog *zap.Logger) func(http.Handler) http.Handler {
+func AccessLog(cfg config.Config, zapLog *zap.Logger) func(http.Handler) http.Handler {
 	var tracer = otel.Tracer("event-searching/internal/transport/http/middleware-logger")
 
-	if !config.LoggerEnabled {
+	if !cfg.LoggerEnabled {
 		return func(next http.Handler) http.Handler { return next }
-	}
-
-	if zapLog == nil {
-		zapLog = zap.NewNop()
 	}
 
 	return func(next http.Handler) http.Handler {
@@ -40,7 +36,6 @@ func AccessLog(config config.Config, zapLog *zap.Logger) func(http.Handler) http
 			next.ServeHTTP(w, r)
 
 			log := telemetry.WithTrace(ctx, zapLog.Named("http"))
-
 			log.Info("request processed",
 				zap.String("method", r.Method),
 				zap.String("path", r.URL.Path),

@@ -27,7 +27,7 @@ import (
 // @Router       /events [get]
 func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 	const op = "Handler.GetEvents"
-	var tracer = otel.Tracer("event-searching/internal/transport/http/handler")
+	var tracer = otel.Tracer("http/handler")
 
 	ctx, span := tracer.Start(req.Context(), op,
 		trace.WithAttributes(
@@ -42,7 +42,6 @@ func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 	var request GetEventsRequest
 	var decoder = schema.NewDecoder()
 	decoder.IgnoreUnknownKeys(true)
-
 	if err := decoder.Decode(&request, req.URL.Query()); err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "decode params failed")
@@ -68,10 +67,8 @@ func (h *Handler) GetEvents(write http.ResponseWriter, req *http.Request) {
 	}
 
 	response := h.respConv.ToEventsResponse(events, int64(len(events)))
-
 	write.Header().Set("Content-Type", "application/json")
 	write.WriteHeader(http.StatusOK)
-
 	if err := json.NewEncoder(write).Encode(response); err != nil {
 		span.RecordError(err)
 		log.Error("failed to encode response", zap.Error(err))

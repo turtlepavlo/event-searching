@@ -32,7 +32,7 @@ import (
 // @Router       /events/search [get]
 func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) {
 	const op = "Handler.GetEventsFilter"
-	var tracer = otel.Tracer("event-searching/internal/transport/http/handler")
+	var tracer = otel.Tracer("http/handler")
 
 	ctx, span := tracer.Start(req.Context(), op,
 		trace.WithAttributes(
@@ -47,7 +47,6 @@ func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) 
 	var request GetEventsFilterRequest
 	var decoder = schema.NewDecoder()
 	decoder.IgnoreUnknownKeys(true)
-
 	if err := decoder.Decode(&request, req.URL.Query()); err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "decode params failed")
@@ -63,7 +62,6 @@ func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) 
 	}
 
 	domainFilter := h.reqConv.ToDomainFilter(request)
-
 	events, err := h.srv.SearchEventsFilter(ctx, domainFilter)
 	if err != nil {
 		span.RecordError(err)
@@ -75,10 +73,8 @@ func (h *Handler) GetEventsFilter(write http.ResponseWriter, req *http.Request) 
 	}
 
 	response := h.respConv.ToEventsFilterResponse(events, int64(len(events)))
-
 	write.Header().Set("Content-Type", "application/json")
 	write.WriteHeader(http.StatusOK)
-
 	if err := json.NewEncoder(write).Encode(response); err != nil {
 		span.RecordError(err)
 		log.Error("failed to encode search response", zap.Error(err))
