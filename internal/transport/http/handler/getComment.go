@@ -14,7 +14,7 @@ import (
 
 // GetComments godoc
 // @Summary      List comments
-// @Description  List comments for an event. NOTE: this endpoint expects JSON body even though it's GET. Rating is integer in tenths (0..50); client divides by 10.
+// @Description  List comments for an event. Rating is integer in tenths (0..50); client divides by 10.
 // @Tags         comments
 // @Accept       json
 // @Produce      json
@@ -22,7 +22,7 @@ import (
 // @Success      200      {object}  GetCommentsResponse  "comments page"
 // @Failure      400      {string}  string              "Bad Request"
 // @Failure      500      {string}  string              "Internal Server Error"
-// @Router       /comments/list [get]
+// @Router       /comments/list [post]
 func (h *Handler) GetComments(w http.ResponseWriter, r *http.Request) {
 	const op = "Handler.GetComments"
 	var tracer = otel.Tracer("http/handler")

@@ -32,8 +32,8 @@ func NewRouter(hand *Handler, cfg config.Config, zapLog *zap.Logger, validator m
 	api.HandleFunc("/events", hand.GetEvents).Methods(http.MethodGet)
 	api.HandleFunc("/events/search", hand.GetEventsFilter).Methods(http.MethodGet)
 
-	api.HandleFunc("/comments/list", hand.GetComments).Methods(http.MethodGet)
-	api.HandleFunc("/comments/rating", hand.GetRating).Methods(http.MethodGet)
+	api.HandleFunc("/comments/list", hand.GetComments).Methods(http.MethodPost)
+	api.HandleFunc("/comments/rating", hand.GetRating).Methods(http.MethodPost)
 
 	private := api.NewRoute().Subrouter()
 	private.Use(mw.Auth(validator, zapLog))

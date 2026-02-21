@@ -1,4 +1,3 @@
-version: "3.9"
 
 x-searching-common-env: &searching-common-env
   OTEL_EXPORTER_OTLP_ENDPOINT: otel-collector:4317

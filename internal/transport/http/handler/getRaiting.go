@@ -14,7 +14,7 @@ import (
 
 // GetRating godoc
 // @Summary      Get rating
-// @Description  Get aggregated rating for an event. NOTE: this endpoint expects JSON body even though it's GET. Avg is integer in tenths (0..50); client divides by 10.
+// @Description  Get aggregated rating for an event. Avg is integer in tenths (0..50); client divides by 10.
 // @Tags         comments
 // @Accept       json
 // @Produce      json
@@ -22,7 +22,7 @@ import (
 // @Success      200      {object}  GetRatingResponse   "rating aggregate"
 // @Failure      400      {string}  string             "Bad Request"
 // @Failure      500      {string}  string             "Internal Server Error"
-// @Router       /comments/rating [get]
+// @Router       /comments/rating [post]
 func (h *Handler) GetRating(w http.ResponseWriter, r *http.Request) {
 	const op = "Handler.GetRating"
 	var tracer = otel.Tracer("http/handler")
